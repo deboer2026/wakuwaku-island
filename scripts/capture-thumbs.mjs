@@ -57,6 +57,7 @@ const MAP = [
   ['/kazu-asobi', 'kazu_asobi_v3.html'],
   ['/kokki', 'flag_quiz_v2.html'],
   ['/kotsu-safety', 'kotsu_safety_v6.html'],
+  ['/pitatto-poppo', 'pitatto_poppo_v1.html'],
   ['/reji', 'wakuwaku_reji_v1.html'],
   ['/kudamono', 'kudamono_v2.html'],
   ['/kudamono-catch', 'kudamono_v2.html'],

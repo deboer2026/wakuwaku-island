@@ -1584,6 +1584,29 @@ const GAME_SVGS = {
       </g>
     </svg>
   ),
+  g_pitatto_poppo: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#BFEAFF"/>
+      <circle cx="82" cy="17" r="8" fill="#FFD85A"/>
+      <path d="M0 55 Q23 47 48 55 Q76 63 100 51 V85 H0 Z" fill="#8ED58A"/>
+      <path d="M0 72 H100" stroke="#6D707A" strokeWidth="5"/>
+      <path d="M0 79 H100" stroke="#fff" strokeWidth="2" strokeDasharray="7 7"/>
+      <g transform="translate(42 49)">
+        <rect x="-30" y="-18" width="58" height="28" rx="8" fill="#4FA8F0" stroke="#24304A" strokeWidth="3"/>
+        <path d="M-8 -18 V-31 H12 Q20 -31 24 -18" fill="#fff0c2" stroke="#24304A" strokeWidth="3"/>
+        <rect x="-18" y="-13" width="14" height="11" rx="3" fill="#DDF8FF"/>
+        <rect x="2" y="-26" width="14" height="10" rx="3" fill="#DDF8FF"/>
+        <path d="M-30 1 H28" stroke="#FFD23F" strokeWidth="6"/>
+        <circle cx="-17" cy="13" r="7" fill="#303849"/><circle cx="16" cy="13" r="7" fill="#303849"/>
+        <circle cx="-17" cy="13" r="3" fill="#fff"/><circle cx="16" cy="13" r="3" fill="#fff"/>
+        <circle cx="30" cy="-5" r="4" fill="#FF765C" stroke="#24304A" strokeWidth="2"/>
+      </g>
+      <path d="M74 35 V19 H92 V35" fill="#fff" stroke="#24304A" strokeWidth="2.5"/>
+      <path d="M78 25 H88" stroke="#FFD23F" strokeWidth="3"/>
+      <path d="M80 31 H86" stroke="#4FA8F0" strokeWidth="2"/>
+      <path d="M13 23 l2 4 5 .7-3.5 3.4.9 5-4.4-2.3-4.4 2.3.9-5L7 27.7l5-.7z" fill="#FFD23F"/>
+    </svg>
+  ),
   g_reji: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DDF7EB"/>
@@ -1741,6 +1764,12 @@ const GAMES = [
     zh:{ name:'快乐收银员', desc:'接待动物顾客\n练习收银和找零！' },
     ko:{ name:'두근두근 계산대', desc:'동물 손님을 맞이하고\n거스름돈을 계산해요!' },
     es:{ name:'Caja Divertida', desc:'¡Atiende a los animales\ny calcula el cambio!' } },
+  { id:'g_pitatto_poppo', route:'/pitatto-poppo', icon:'🚂', num:32, color:'#4FA8F0', stars:5, isNew:true, category:'レース',
+    ja:{ name:'ぴたっと ぽっぽごう', desc:'ほしのホームに\nぴたっと ていしゃ！' },
+    en:{ name:'Pitatto Poppo Train', desc:'Brake at the star platform\nin four colorful worlds!' },
+    zh:{ name:'精准停靠小火车', desc:'在星星站台\n稳稳停下！' },
+    ko:{ name:'딱 맞춰 포포 열차', desc:'별이 있는 역에\n딱 맞게 멈춰요!' },
+    es:{ name:'Tren Poppo Preciso', desc:'¡Frena justo en el andén\nestrellado!' } },
 ];
 
 /* ════════════════════════════════════════════════════
