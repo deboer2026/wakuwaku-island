@@ -379,7 +379,7 @@ const FONT = '"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif';
 const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 let REDUCE = !!(motionQuery && motionQuery.matches);
 if (motionQuery) {
-  const syncMotionPreference = event => { REDUCE = event.matches; };
+  const syncMotionPreference = event => setReducedMotion(event.matches);
   if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncMotionPreference);
   else if (motionQuery.addListener) motionQuery.addListener(syncMotionPreference);
 }
@@ -546,9 +546,10 @@ const SND = {
 };
 const WORLD_MUSIC = { forest:'nature', candy:'happy-island', space:'magical', rainbow:'racing' };
 function bgmStart(w){
-  if(!sharedBgm || muted || !started) return;
+  if(!sharedBgm || muted || !started || document.hidden || (G.mode==='play' && (G.phase==='paused'||G.phase==='clear'||G.rot))) return;
   try { sharedBgm.setTheme(WORLD_MUSIC[w.id] || 'racing'); sharedBgm.start(); } catch(error) {}
 }
+
 function bgmStop(){ try { if(sharedBgm) sharedBgm.stop(); } catch(error) {} }
 function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 function setMuted(value){
@@ -557,14 +558,14 @@ function setMuted(value){
   if(master && AC) master.gain.setTargetAtTime(muted?0:.75,AC.currentTime,.05);
   if(!sharedBgm) return;
   try {
-    const active = started && G.phase !== 'paused' && !G.rot;
-    if(!muted && active) sharedBgm.setTheme(WORLD_MUSIC[G.world.id] || 'racing');
-    if(sharedBgm.enabled === muted) sharedBgm.toggle();
-    if(muted) sharedBgm.stop();
-    else if(active && sharedBgm.enabled) sharedBgm.start();
-    else if(!active) sharedBgm.stop();
+    const active=gameAudioAllowed();
+    if(sharedBgm.enabled===muted) sharedBgm.toggle();
+    if(!muted&&active){ sharedBgm.setTheme(WORLD_MUSIC[G.world.id]||'racing'); syncGameAudio(); }
+    else bgmStop();
   } catch(error) {}
 }
+
+
 /* ---------- canvas ---------- */
 let W=0,H=0,DPR=1,ppm=16,gy=300,camX=0,READY=false;
 function resize(){
@@ -815,9 +816,26 @@ const G = { mode:'demo', world:WORLDS[0], x:0, v:0, go:false, brake:false, phase
   zones:[], combo:0, lastGet:-9, shown:0, mood:'normal', moodT:0, brakePrev:false, fin:0, segT:0, segTarget:60, ot:[], rot:false, overShown:false };
 function setMood(m,t){ G.mood=m; G.moodT=t; }
 const wparts=[], sparts=[];
+const activePedalPointers=new Map(), activeDriveKeys=new Set(), decorativeAnimations=new Set();
+let stationPopupTimer=0, stationPopupCallback=null, popupMotionTimers=[], popupSettler=null;
+let clearMotionTimeouts=new Set(), clearMotionIntervals=new Set(), clearPresentation=null;
+let wipeFrame=0, wipeSettle=null;
+function setReducedMotion(value){ const next=!!value; if(next===REDUCE) return; REDUCE=next; if(!REDUCE) return; wparts.length=0; sparts.length=0; setScore(G.score,false); decorativeAnimations.forEach(animation=>{try{animation.cancel();}catch(error){}}); decorativeAnimations.clear(); if(stationPopupTimer){clearTimeout(stationPopupTimer);stationPopupTimer=0;} if(stationPopupCallback){const callback=stationPopupCallback;stationPopupCallback=null;callback();} settleWipeMotion(); settlePopupMotion(); settleClearMotion(); }
+function addSPart(part){ if(!REDUCE) sparts.push(part); }
+function addWPart(part){ if(!REDUCE) wparts.push(part); }
+function openPendingStationPopup(){ if(stationPopupTimer){clearTimeout(stationPopupTimer);stationPopupTimer=0;} const callback=stationPopupCallback; stationPopupCallback=null; if(callback) callback(); }
+function clearPopupMotionTimers(){ popupMotionTimers.forEach(timer=>clearTimeout(timer)); popupMotionTimers=[]; }
+function schedulePopupMotion(callback,delay){ const timer=setTimeout(()=>{popupMotionTimers=popupMotionTimers.filter(item=>item!==timer);callback();},delay); popupMotionTimers.push(timer); return timer; }
+function settlePopupMotion(){ clearPopupMotionTimers(); const settle=popupSettler; popupSettler=null; if(settle) settle(); }
+function clearFinishMotionTimers(){ clearMotionTimeouts.forEach(timer=>clearTimeout(timer)); clearMotionTimeouts.clear(); clearMotionIntervals.forEach(timer=>clearInterval(timer)); clearMotionIntervals.clear(); }
+function scheduleFinishTimeout(callback,delay){ const timer=setTimeout(()=>{clearMotionTimeouts.delete(timer);callback();},delay); clearMotionTimeouts.add(timer); return timer; }
+function scheduleFinishInterval(callback,delay){ const timer=setInterval(callback,delay); clearMotionIntervals.add(timer); return timer; }
+function settleClearMotion(){ if(G.phase!=='clear'||!clearPresentation) return; clearFinishMotionTimers(); const settle=clearPresentation; clearPresentation=null; settle(); }
+function settleWipeMotion(){ if(!wiping) return; if(wipeFrame) cancelAnimationFrame(wipeFrame); wipeFrame=0; $('#wipe').style.display='none'; wiping=false; const settle=wipeSettle; wipeSettle=null; if(settle){try{settle();}catch(error){console.error(error);}} }
+function animateDecorative(element,frames,options){ if(REDUCE||!element.animate) return null; const animation=element.animate(frames,options); decorativeAnimations.add(animation); const forget=()=>decorativeAnimations.delete(animation); animation.addEventListener('finish',forget,{once:true}); animation.addEventListener('cancel',forget,{once:true}); return animation; }
 
 function startWorld(w){
-  G.world=w; G.mode='play'; G.phase='run'; G.x=0; G.v=0; G.seg=0; G.score=0; G.stars=[]; G.pax=[];
+  clearDriveInput(); G.world=w; G.mode='play'; G.phase='run'; G.x=0; G.v=0; G.seg=0; G.score=0; G.stars=[]; G.pax=[];
   G.segStartX=0; G.segStartScore=0; G.paxStart=0; G.stillT=0; G.boardT=-1; G.go=G.brake=false;
   G.items=[]; G.obstacles=[]; G.tunnels=[]; G.zones=[]; G.combo=0; G.lastGet=-9; setMood('normal',0);
   let pos=0, prev=0;
@@ -836,8 +854,8 @@ function startWorld(w){
     prev=s.pos;
   });
   wparts.length=0; sparts.length=0; G.ot=[]; G.segT=0; G.segTarget=G.stations[0].target; G.overShown=false;
-  showOnly('play'); bgmStart(w); updateDots(); setScore(0,false); checkRotate();
-  const idx=WORLDS.indexOf(w)+1; const depart=()=>{ banner(`${idx}ばんせん ${w.name}`,'しゅっぱつ しんこう！'); SND.start(); }; if(REDUCE) depart(); else setTimeout(depart,250);
+  showOnly('play'); updateDots(); setScore(0,false); checkRotate(); syncGameAudio();
+  const idx=WORLDS.indexOf(w)+1; const depart=()=>{ banner(`${idx}ばんせん ${w.name}`,'しゅっぱつ しんこう！'); if(canDrive()) SND.start(); }; if(REDUCE) depart(); else setTimeout(depart,250);
 }
 
 /* ---------- update ---------- */
@@ -858,7 +876,7 @@ function update(dt){
   G.brakePrev=G.brake;
   G.v=clamp(G.v+acc*dt,0,maxV); G.x+=G.v*dt;
   spawnPuffs(dt,G.v,maxV);
-  if(G.brake && G.v>4 && Math.random()<.5) for(const off of [-1.3,-10.2]) wparts.push({k:'spark',x:G.x+off,y:.2,vx:-2-Math.random()*3,vy:1+Math.random()*2,life:.35,max:.35});
+  if(!REDUCE && G.brake && G.v>4 && Math.random()<.5) for(const off of [-1.3,-10.2]) addWPart({k:'spark',x:G.x+off,y:.2,vx:-2-Math.random()*3,vy:1+Math.random()*2,life:.35,max:.35});
   G.joint+=G.v*dt; if(G.joint>12.5){ G.joint-=12.5; if(G.v>1) SND.clack(G.v); }
   engineSound(G.v,maxV);
 
@@ -868,11 +886,14 @@ function update(dt){
     if(it.x<=G.x+1 && it.x>=G.x-24){
       it.got=true; G.combo=(G.t-G.lastGet<1.5)?G.combo+1:1; G.lastGet=G.t;
       const pts=(it.big?30:10)+(G.combo-1)*5; G.score+=pts; SND.coin(it.big,G.combo); buzz(8); if(G.mood==='normal') setMood('happy',.5);
-      const [X,Y]=wpos(it.x,it.h,1.6+(it.h-4.9)*1.1), r=$('#score').getBoundingClientRect();
-      sparts.push({k:'fly',e:w.item,x:X,y:Y,x0:X,y0:Y,tx:r.left+r.width/2,ty:r.top+r.height/2,t:0,dur:.55,size:(it.big?1.9:1.3)*ppm});
-      sparts.push({k:'text',s:'+'+pts,x:X,y:Y-ppm,vy:-50,life:.8,max:.8,c:'#fff'});
-      for(let i=0;i<8;i++) sparts.push({k:'spark',x:X,y:Y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,life:.4,max:.4,c:'#FFE14D'});
-      if(G.combo>=3) sparts.push({k:'text',s:G.combo+' コンボ！',x:X,y:Y-2.4*ppm,vy:-30,life:1,max:1,c:'#FF8FC1',big:true});
+      if(REDUCE) setScore(G.score,false);
+      else {
+        const [X,Y]=wpos(it.x,it.h,1.6+(it.h-4.9)*1.1), r=$('#score').getBoundingClientRect();
+        addSPart({k:'fly',e:w.item,x:X,y:Y,x0:X,y0:Y,tx:r.left+r.width/2,ty:r.top+r.height/2,t:0,dur:.55,size:(it.big?1.9:1.3)*ppm});
+        addSPart({k:'text',s:'+'+pts,x:X,y:Y-ppm,vy:-50,life:.8,max:.8,c:'#fff'});
+        for(let i=0;i<8;i++) addSPart({k:'spark',x:X,y:Y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,life:.4,max:.4,c:'#FFE14D'});
+        if(G.combo>=3) addSPart({k:'text',s:G.combo+' コンボ！',x:X,y:Y-2.4*ppm,vy:-30,life:1,max:1,c:'#FF8FC1',big:true});
+      }
     }
   }
   // obstacles
@@ -880,7 +901,7 @@ function update(dt){
     if(o.state==='leave'||o.state==='scared'){ o.t+=dt; if(o.t>1.3) o.state='gone'; continue; }
     if(o.state==='wait' && o.seg===G.seg && o.x-G.x<.5 && G.phase==='run'){
       o.state='scared'; o.t=0; G.score=Math.max(0,G.score-10); G.shake=.6; SND.oops(); setScore(G.score,true); setMood('surprise',1.2); buzz(120);
-      const [ox,oy]=wpos(o.x,4,3.4); sparts.push({k:'text',s:'びっくり！',x:ox,y:oy,vy:-40,life:1.2,max:1.2,c:'#FF6A3D',big:true});
+      const [ox,oy]=wpos(o.x,4,3.4); addSPart({k:'text',s:'びっくり！',x:ox,y:oy,vy:-40,life:1.2,max:1.2,c:'#FF6A3D',big:true});
     }
   }
   // slow zones
@@ -890,14 +911,14 @@ function update(dt){
     if(z.state==='in'){
       if(G.x>z.a+12&&G.v>z.lim/3.6+.4) z.fail=true;
       if(G.x>=z.b){ z.state='done'; const [zx,zy]=wpos(G.x+6,5,3.2);
-        if(!z.fail){ G.score+=50; setScore(G.score,true); SND.good(); buzz(20); setMood('happy',1.2); sparts.push({k:'text',s:'ゆっくり じょうず！ +50',x:zx,y:zy,vy:-40,life:1.5,max:1.5,c:'#5FD38D',big:true}); }
-        else sparts.push({k:'text',s:'ちょっと はやかった〜',x:zx,y:zy,vy:-30,life:1.3,max:1.3,c:'#FFB27A',big:true}); }
+        if(!z.fail){ G.score+=50; setScore(G.score,true); SND.good(); buzz(20); setMood('happy',1.2); addSPart({k:'text',s:'ゆっくり じょうず！ +50',x:zx,y:zy,vy:-40,life:1.5,max:1.5,c:'#5FD38D',big:true}); }
+        else addSPart({k:'text',s:'ちょっと はやかった〜',x:zx,y:zy,vy:-30,life:1.3,max:1.3,c:'#FFB27A',big:true}); }
     }
   }
   // station logic
   if(G.phase==='run'){
     const s=G.stations[G.seg], d=G.x-s.pos;
-    if(d>20){ G.phase='over'; SND.squeal(); setTimeout(()=>SND.boo(),700); setMood('sweat',99); buzz(150); }
+    if(d>20){ G.phase='over'; clearDriveInput(); SND.squeal(); setTimeout(()=>SND.boo(),700); setMood('sweat',99); buzz(150); }
     else if(G.v<.05 && !G.go){ G.stillT+=dt; if(G.stillT>.45 && d>=-8) judge(d); }
     else G.stillT=0;
   }
@@ -914,9 +935,10 @@ function engineSound(v,maxV){
   eng.o.frequency.setTargetAtTime(60+v*7, t, .2); eng.f.frequency.setTargetAtTime(250+v*35, t, .2);
 }
 function spawnPuffs(dt,v,maxV){
+  if(REDUCE) return;
   G.puffT-=dt*(.6+2.2*v/maxV);
   if(G.puffT<=0 && v>.3){ G.puffT=.16; const w=G.world;
-    wparts.push({k:w.puff,x:G.x-4,y:4.9,vx:-.5-Math.random(),vy:1.2+Math.random()*.8,life:1.6,max:1.6,r:.35+Math.random()*.2,hue:Math.floor(Math.random()*6)}); }
+    addWPart({k:w.puff,x:G.x-4,y:4.9,vx:-.5-Math.random(),vy:1.2+Math.random()*.8,life:1.6,max:1.6,r:.35+Math.random()*.2,hue:Math.floor(Math.random()*6)}); }
 }
 
 function judge(d){
@@ -928,7 +950,7 @@ function judge(d){
   const ontime=G.segT<=G.segTarget; G.ot[G.seg]=ontime;
   r.base=r.stars; if(!ontime && r.stars>0) r.stars--; if(ontime) r.pts+=50;
   r.time = ontime ? `⏰ ていじ！ じかんどおり ボーナス +50` : `⏰ ${Math.ceil(G.segT-G.segTarget)}びょう おくれちゃった（★-1）`; r.ontime=ontime;
-  G.phase='station'; G.stars[G.seg]=r.stars; G.score+=r.pts; setScore(G.score,true); setMood(r.stars?'happy':'normal',99); buzz(r.stars===3?[30,50,30,50,60]:40);
+  G.phase='station'; clearDriveInput(); G.stars[G.seg]=r.stars; G.score+=r.pts; setScore(G.score,true); setMood(r.stars?'happy':'normal',99); buzz(r.stars===3?[30,50,30,50,60]:40);
   let msg;
   if(ad<.3) msg='ずれは ほぼ 0m！ プロの うんてんしだね';
   else if(r.c==='r3') msg=`ずれは たった ${ad.toFixed(1)}m！ かんぺき！`;
@@ -936,15 +958,17 @@ function judge(d){
   else msg=`${ad.toFixed(1)}m だけ すぎちゃった`;
   SND.chime(); G.boardT=0;
   confetti(r.stars*25+10);
-  if(!REDUCE && r.stars===3){ G.flash=1; for(let i=0;i<14;i++) sparts.push({k:'emo',e:['🎉','⭐','✨','💖'][i%4],x:W/2,y:H*.45,vx:(Math.random()-.5)*600,vy:-200-Math.random()*400,life:1.6,max:1.6,rot:0,vr:(Math.random()-.5)*8}); }
-  if(!REDUCE) sparts.push({k:'text',s:r.label,x:W/2,y:H*.3,vy:-12,life:1.7,max:1.7,c:'#FFD23F',huge:true});
-  const openStation=()=>{ if(G.phase==='station') showPopup('station',r,msg); }; if(REDUCE) openStation(); else setTimeout(openStation,1700);
+  if(!REDUCE && r.stars===3){ G.flash=1; for(let i=0;i<14;i++) addSPart({k:'emo',e:['🎉','⭐','✨','💖'][i%4],x:W/2,y:H*.45,vx:(Math.random()-.5)*600,vy:-200-Math.random()*400,life:1.6,max:1.6,rot:0,vr:(Math.random()-.5)*8}); }
+  if(!REDUCE) addSPart({k:'text',s:r.label,x:W/2,y:H*.3,vy:-12,life:1.7,max:1.7,c:'#FFD23F',huge:true});
+  stationPopupCallback=()=>{ if(G.phase==='station') showPopup('station',r,msg); };
+  if(REDUCE) openPendingStationPopup(); else stationPopupTimer=setTimeout(openPendingStationPopup,1700);
 }
 
 /* ---------- particles ---------- */
 function confetti(n){ if(REDUCE) return; const cols=['#FF5E5E','#FFD23F','#5FD38D','#4FB3F5','#FF8FC1','#9B7BF2'];
-  for(let i=0;i<n;i++) sparts.push({k:'conf',x:W*Math.random(),y:-20-Math.random()*H*.3,vx:(Math.random()-.5)*80,vy:120+Math.random()*160,rot:Math.random()*6,vr:(Math.random()-.5)*10,c:cols[i%6],w:8+Math.random()*6,h:5+Math.random()*4,life:4,max:4}); }
+  for(let i=0;i<n;i++) addSPart({k:'conf',x:W*Math.random(),y:-20-Math.random()*H*.3,vx:(Math.random()-.5)*80,vy:120+Math.random()*160,rot:Math.random()*6,vr:(Math.random()-.5)*10,c:cols[i%6],w:8+Math.random()*6,h:5+Math.random()*4,life:4,max:4}); }
 function updateParticles(dt){
+  if(REDUCE){ wparts.length=0; sparts.length=0; return; }
   for(let i=wparts.length-1;i>=0;i--){ const p=wparts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.k==='spark') p.vy-=12*dt; p.life-=dt; if(p.life<=0) wparts.splice(i,1); }
   for(let i=sparts.length-1;i>=0;i--){ const p=sparts[i];
     if(p.k==='fly'){ p.t+=dt; const q=Math.min(1,p.t/p.dur), e=q*q; p.x=p.x0+(p.tx-p.x0)*e; p.y=p.y0+(p.ty-p.y0)*e-Math.sin(q*Math.PI)*60; if(q>=1){ sparts.splice(i,1); setScore(G.score,true);} continue; }
@@ -1350,6 +1374,7 @@ function drawSpeedLines(w){
   ctx.restore();
 }
 function drawSParts(){
+  if(REDUCE) return;
   for(const p of sparts){
     const a=p.max?Math.max(0,p.life/p.max):1;
     ctx.save(); ctx.globalAlpha=p.k==='conf'?1:Math.min(1,a*1.5);
@@ -1599,7 +1624,7 @@ function cabMeter(){
 let lastHud={};
 function tickScore(){ if(G.shown<G.score) G.shown=Math.min(G.score,G.shown+Math.max(1,Math.ceil((G.score-G.shown)*.12))); else G.shown=G.score;
   if(lastHud.s!==G.shown){ $('#score').textContent=G.world.item+' '+G.shown; lastHud.s=G.shown; } }
-function setScore(v,bump){ const el=$('#score'); if(!bump){ G.shown=v; el.textContent=G.world.item+' '+v; lastHud.s=v; } if(bump){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+function setScore(v,bump){ const el=$('#score'); if(!bump||REDUCE){ G.shown=v; el.textContent=G.world.item+' '+v; lastHud.s=v; } if(bump&&!REDUCE){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 function updateDots(){
   $('#dots').innerHTML=G.stations.map((s,i)=>`<div class="dot ${i<G.seg?'done':i===G.seg?'now':''}" title="${s.name}えき">${i<G.seg?'★':s.emoji}</div>`).join('');
 }
@@ -1648,15 +1673,15 @@ function wipe(mid){
   if(wiping) return; wiping=true; const el=$('#wipe');
   if(REDUCE){ el.style.display='none'; try{ mid(); }catch(error){ console.error(error); } finally { wiping=false; } return; }
   el.style.display='flex'; SND.swoosh();
-  const dur=300, maxR=Math.hypot(W,H)/2+30; let t0=performance.now(), phase=0;
-  const set=r=>{ const m='radial-gradient(circle at 50% 50%, transparent '+r+'px, #000 '+(r+1)+'px)'; el.style.webkitMaskImage=m; el.style.maskImage=m; };
-  set(maxR);
-  (function step(now){ const q=clamp((now-t0)/dur,0,1);
-    set(phase===0 ? maxR*(1-q)*(1-q) : maxR*q*q);
-    if(q>=1){ if(phase===0){ phase=1; try{ mid(); }catch(e){ console.error(e); } t0=now+180; }
-      else { el.style.display='none'; wiping=false; return; } }
-    requestAnimationFrame(step); })(t0);
+  const dur=300, maxR=Math.hypot(W,H)/2+30; let t0=performance.now(), phase=0, midCalled=false;
+  const runMid=()=>{ if(midCalled) return; midCalled=true; mid(); }; wipeSettle=runMid;
+  const set=r=>{ const m='radial-gradient(circle at 50% 50%, transparent '+r+'px, #000 '+(r+1)+'px)'; el.style.webkitMaskImage=m; el.style.maskImage=m; }; set(maxR);
+  const step=now=>{ const q=clamp((now-t0)/dur,0,1); set(phase===0?maxR*(1-q)*(1-q):maxR*q*q);
+    if(q>=1){ if(phase===0){ phase=1; try{ runMid(); }catch(error){ console.error(error); } t0=now+180; }
+      else { el.style.display='none'; wiping=false; wipeFrame=0; wipeSettle=null; return; } }
+    wipeFrame=requestAnimationFrame(step); }; wipeFrame=requestAnimationFrame(step);
 }
+
 function banner(t1,t2){ const b=$('#banner'); $('#b1').textContent=t1; $('#b1').style.display=t1?'':'none'; $('#b2').textContent=t2; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function goDemo(w){ G.rot=false; $('#rotate').classList.add('hidden'); G.stations=[]; G.items=[]; G.obstacles=[]; G.tunnels=[]; G.zones=[]; G.pax=[]; G.mode='demo'; G.world=w||G.world; G.phase='run'; G.x=0; G.v=10; G.go=G.brake=false; wparts.length=0; bgmStart(G.world); }
 function buildTickets(){
@@ -1675,11 +1700,12 @@ function buildTickets(){
   }).join('');
   document.querySelectorAll('.ticket').forEach(b=>b.addEventListener('click',()=>{
     const w=WORLDS[+b.dataset.i]; initAudio();
-    if(w.unlock && totalStars()<w.unlock){ SND.boo(); if(!REDUCE) b.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300}); return; }
-    SND.click(); buzz(15); if(!REDUCE) b.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:220}); const depart=()=>wipe(()=>startWorld(w)); if(REDUCE) depart(); else setTimeout(depart,160);
+    if(w.unlock && totalStars()<w.unlock){ SND.boo(); if(!REDUCE) animateDecorative(b,[{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300}); return; }
+    SND.click(); buzz(15); if(!REDUCE) animateDecorative(b,[{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:220}); const depart=()=>wipe(()=>startWorld(w)); if(REDUCE) depart(); else setTimeout(depart,160);
   }));
 }
 function showPopup(kind,r,msg){
+  clearPopupMotionTimers(); popupSettler=null;
   $('#popup').classList.remove('hidden');
   const card=$('#popCard'); card.style.animation='none'; void card.offsetWidth; card.style.animation='';
   const starsEl=$('#pStars'); const spans=[...starsEl.children];
@@ -1692,20 +1718,23 @@ function showPopup(kind,r,msg){
   const tl=$('#pTime'); tl.textContent=r.time; tl.className='timeline '+(r.ontime?'ok':'late'); tl.classList.remove('hidden');
   $('#pRank').textContent=r.label; $('#pRank').className='rank '+r.c; $('#pMsg').textContent=msg;
   spans.forEach(s=>{ s.className=''; });
-  if(REDUCE) spans.forEach((s,i)=>{ s.className=i<r.stars?'on':'off'; });
-  else spans.forEach((s,i)=>setTimeout(()=>{ s.className=i<r.stars?'on':'off'; if(i<r.stars) SND.star(i); }, 350+i*300));
+  popupSettler=()=>{ spans.forEach((s,i)=>{ s.className=i<r.stars?'on':'off'; }); };
+  if(REDUCE){ popupSettler(); popupSettler=null; }
+  else spans.forEach((s,i)=>schedulePopupMotion(()=>{ s.className=i<r.stars?'on':'off'; if(i<r.stars) SND.star(i); },350+i*300));
   $('#pRetry').className='btn white';
   const nb=$('#pNext'); nb.classList.remove('hidden'); nb.disabled=!REDUCE; nb.style.opacity=REDUCE?1:.5;
   nb.textContent = G.seg>=G.stations.length-1 ? 'ゴールへ！' : 'しゅっぱつ！';
-  if(!REDUCE) setTimeout(()=>{ nb.disabled=false; nb.style.opacity=1; }, 500);
+  const priorSettler=popupSettler; popupSettler=()=>{ if(priorSettler) priorSettler(); nb.disabled=false; nb.style.opacity=1; };
+  if(REDUCE){ popupSettler(); popupSettler=null; } else schedulePopupMotion(()=>{ nb.disabled=false; nb.style.opacity=1; },500);
 }
 function proceed(){
+  clearDriveInput();
   const s=G.stations[G.seg]; if(!s.boarded){ s.boarded=true; G.pax.push(...s.wait); G.boardT=-1; }
   $('#popup').classList.add('hidden');
   if(G.seg>=G.stations.length-1){ finish(); return; }
   G.seg++; G.phase='run'; G.segStartX=G.x; G.segStartScore=G.score; G.paxStart=G.pax.length; G.stillT=0; setMood('happy',1);
   G.segT=0; G.segTarget=G.stations[G.seg].target;
-  updateDots(); SND.door(); setTimeout(()=>SND.horn(),700); banner(`つぎは ${G.stations[G.seg].name} えき`,'しゅっぱつ しんこう！');
+  updateDots(); SND.door(); setTimeout(()=>{ if(canDrive()) SND.horn(); },700); banner(`つぎは ${G.stations[G.seg].name} えき`,'しゅっぱつ しんこう！');
 }
 function retry(){
   $('#popup').classList.add('hidden');
@@ -1717,6 +1746,7 @@ function retry(){
   wparts.length=0; setScore(G.score,false); updateDots();
 }
 function finish(){
+  clearDriveInput(); bgmStop(); clearFinishMotionTimers(); clearPresentation=null;
   const w=G.world, total=G.stars.reduce((a,b)=>a+(b||0),0), before=totalStars(), id=++G.fin;
   const nS=G.stations.length*3, grade=total>=nS-1?'S':total>=nS-4?'A':total>=nS-7?'B':'C', gword={S:'すごすぎ！',A:'じょうず！',B:'いいね！',C:'がんばった！'}[grade], order='CBAS';
   let rec=[];
@@ -1736,57 +1766,72 @@ function finish(){
   $('#clear').classList.remove('hidden');
   SND.fanfare(); confetti(160); buzz([40,60,40]);
   const spans=[...$('#cStars').children];
-  if(REDUCE){
-    spans.forEach((span,k)=>{ span.className=k<total?'on':'off'; });
-    $('#cScore').textContent=scoreLine(G.score);
-    st.classList.add('go');
-    $('#cNew').textContent=rec.concat(unlocked.map(x=>x.name+' が ひらいたよ！')).join(' ');
+  const records=rec.map(t=>'<span class="newrec">'+t+'</span> ').join('')+unlocked.map(x=>'<div class="newrec" style="background:#9B7BF2">'+x.icon+' '+x.name+' が ひらいたよ！</div>').join('');
+  clearPresentation=()=>{ spans.forEach((span,k)=>{ span.className=k<total?'on':'off'; }); $('#cScore').textContent=scoreLine(G.score); st.classList.add('go'); const card=$('#clearCard'); card.classList.remove('shake'); $('#cNew').innerHTML=records; };
+  if(REDUCE){ clearPresentation(); clearPresentation=null;
   } else {
-    for(let k=0;k<total;k++) setTimeout(()=>{ if(id!==G.fin) return; spans[k].className='on pop'; SND.star(k%3); },700+k*170);
+    for(let k=0;k<total;k++) scheduleFinishTimeout(()=>{ if(id!==G.fin) return; spans[k].className='on pop'; SND.star(k%3); },700+k*170);
     const t1=700+total*170+300;
-    setTimeout(()=>{ if(id!==G.fin) return; const t0=performance.now(), tgt=G.score;
-      const iv=setInterval(()=>{ if(id!==G.fin){ clearInterval(iv); return; } const q=Math.min(1,(performance.now()-t0)/900); $('#cScore').textContent=scoreLine(Math.round(tgt*q*(2-q))); SND.tick(); if(q>=1) clearInterval(iv); },60); },t1);
-    setTimeout(()=>{ if(id!==G.fin) return; st.classList.add('go'); SND.stamp(); buzz(70); const c=$('#clearCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); if(grade==='S'){ confetti(140); setTimeout(()=>SND.good(),250); } },t1+1150);
-    setTimeout(()=>{ if(id!==G.fin) return; $('#cNew').innerHTML=rec.map(t=>`<span class="newrec">${t}</span> `).join('')+unlocked.map(x=>`<div class="newrec" style="background:#9B7BF2">${x.icon} ${x.name} が ひらいたよ！</div>`).join(''); },t1+1600);
+    scheduleFinishTimeout(()=>{ if(id!==G.fin) return; const t0=performance.now(), tgt=G.score;
+      const iv=scheduleFinishInterval(()=>{ if(id!==G.fin){ clearInterval(iv); clearMotionIntervals.delete(iv); return; } const q=Math.min(1,(performance.now()-t0)/900); $('#cScore').textContent=scoreLine(Math.round(tgt*q*(2-q))); SND.tick(); if(q>=1){ clearInterval(iv); clearMotionIntervals.delete(iv); } },60); },t1);
+    scheduleFinishTimeout(()=>{ if(id!==G.fin) return; st.classList.add('go'); SND.stamp(); buzz(70); const c=$('#clearCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); if(grade==='S'){ confetti(140); scheduleFinishTimeout(()=>SND.good(),250); } },t1+1150);
+    scheduleFinishTimeout(()=>{ if(id!==G.fin) return; $('#cNew').innerHTML=records; },t1+1600);
   }
 }
-function pause(){ if(G.mode!=='play'||G.phase!=='run') return; G.prevPhase=G.phase; G.phase='paused'; G.go=G.brake=false; bgmStop(); $('#pause').classList.remove('hidden'); }
-function resume(){ $('#pause').classList.add('hidden'); G.phase=G.prevPhase||'run'; if(!muted) bgmStart(G.world); }
+function gameAudioAllowed(){ return started&&!document.hidden&&!G.rot&&G.phase!=='paused'&&G.phase!=='clear'; }
+function suspendGameAudio(){ bgmStop(); if(AC&&AC.state==='running'){ try{ const pending=AC.suspend(); if(pending&&pending.catch) pending.catch(()=>{}); }catch(error){} } }
+function syncGameAudio(){
+  if(!gameAudioAllowed()||muted){ bgmStop(); return; }
+  if(AC&&AC.state==='suspended'){ try{ const pending=AC.resume(); if(pending&&pending.catch) pending.catch(()=>{}); }catch(error){} }
+  bgmStart(G.world);
+}
+function canDrive(){ return G.mode==='play'&&G.phase==='run'&&!G.rot&&!document.hidden; }
+function isForwardKey(code){ return code==='ArrowRight'||code==='KeyD'; }
+function isBrakeKey(code){ return code==='ArrowLeft'||code==='KeyA'||code==='ArrowDown'; }
+function refreshDriveInput(){
+  const active=canDrive(), goButton=$('#btnGo'), brakeButton=$('#btnBrake');
+  const goPointer=[...activePedalPointers.values()].includes(goButton), brakePointer=[...activePedalPointers.values()].includes(brakeButton);
+  const goKey=[...activeDriveKeys].some(isForwardKey), brakeKey=[...activeDriveKeys].some(isBrakeKey);
+  G.go=active&&(goPointer||goKey); G.brake=active&&(brakePointer||brakeKey);
+  goButton.classList.toggle('down',G.go); brakeButton.classList.toggle('down',G.brake);
+}
+function clearDriveInput(){
+  const captures=[...activePedalPointers.entries()]; activePedalPointers.clear(); activeDriveKeys.clear(); G.go=false; G.brake=false;
+  document.querySelectorAll('.pedal').forEach(button=>button.classList.remove('down'));
+  captures.forEach(([pointerId,element])=>{ try{ if(element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId); }catch(error){} });
+}
+function pause(){ if(G.mode!=='play'||G.phase!=='run') return; G.prevPhase=G.phase; G.phase='paused'; clearDriveInput(); suspendGameAudio(); $('#pause').classList.remove('hidden'); }
+function resume(){ if(G.mode!=='play'||G.phase!=='paused'||G.rot||document.hidden) return; $('#pause').classList.add('hidden'); G.phase=G.prevPhase||'run'; clearDriveInput(); syncGameAudio(); }
 function checkRotate(){
-  const need = H>W && W<700 && G.mode==='play' && G.phase!=='clear';
-  if(need!==G.rot){ G.rot=need; $('#rotate').classList.toggle('hidden',!need); if(need){ G.go=G.brake=false; document.querySelectorAll('.pedal').forEach(b=>b.classList.remove('down')); } }
+  const need=H>W&&W<700&&G.mode==='play'&&G.phase!=='clear'; if(need===G.rot) return;
+  G.rot=need; $('#rotate').classList.toggle('hidden',!need); clearDriveInput();
+  if(need) suspendGameAudio(); else syncGameAudio();
 }
 
 /* ---------- inputs ---------- */
-function hold(el,on,off){
-  el.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); try{el.setPointerCapture(e.pointerId);}catch(_){} el.classList.add('down'); buzz(10); on(); });
-  const up=()=>{ el.classList.remove('down'); off(); };
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,up));
-  el.addEventListener('contextmenu',e=>e.preventDefault());
+function hold(el){
+  el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!canDrive()||activePedalPointers.has(e.pointerId)) return; initAudio(); activePedalPointers.set(e.pointerId,el); try{ el.setPointerCapture(e.pointerId); }catch(error){} refreshDriveInput(); buzz(10); });
+  const up=e=>{ if(activePedalPointers.get(e.pointerId)!==el) return; activePedalPointers.delete(e.pointerId); refreshDriveInput(); };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,up)); el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-hold($('#btnGo'),()=>G.go=true,()=>G.go=false);
-hold($('#btnBrake'),()=>G.brake=true,()=>G.brake=false);
-function honk(){
-  initAudio(); SND.horn(); buzz(25); if(G.mode!=='play'||G.phase!=='run') return;
+hold($('#btnGo')); hold($('#btnBrake'));
+function honk(){ if(!canDrive()) return; initAudio(); SND.horn(); buzz(25);
   const o=G.obstacles.find(o=>o.seg===G.seg&&o.state==='wait'&&o.x-G.x>0&&o.x-G.x<230);
-  if(o){ o.state='leave'; o.t=0; G.score+=20; setScore(G.score,true); setTimeout(()=>SND.hop(),250);
-    const [ox,oy]=wpos(o.x,4,3.4); sparts.push({k:'text',s:'ありがとう！ +20',x:ox,y:oy,vy:-40,life:1.3,max:1.3,c:'#5FD38D',big:true}); }
+  if(o){ o.state='leave'; o.t=0; G.score+=20; setScore(G.score,true); setTimeout(()=>{ if(canDrive()) SND.hop(); },250); const [ox,oy]=wpos(o.x,4,3.4); addSPart({k:'text',s:'ありがとう！ +20',x:ox,y:oy,vy:-40,life:1.3,max:1.3,c:'#5FD38D',big:true}); }
 }
-$('#horn').addEventListener('pointerdown',e=>{ e.preventDefault(); $('#horn').classList.add('down'); honk(); });
-['pointerup','pointercancel','pointerleave'].forEach(t=>$('#horn').addEventListener(t,()=>$('#horn').classList.remove('down')));
+$('#horn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(!canDrive()) return; $('#horn').classList.add('down'); honk(); });
+['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(type=>$('#horn').addEventListener(type,()=>$('#horn').classList.remove('down')));
 addEventListener('keydown',e=>{
   if(e.repeat) return;
-  if(e.code==='ArrowRight'||e.code==='KeyD'){ G.go=true; $('#btnGo').classList.add('down'); }
-  if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='ArrowDown'){ G.brake=true; $('#btnBrake').classList.add('down'); }
-  if((e.code==='Space'||e.code==='KeyH') && G.mode==='play'){ e.preventDefault(); honk(); }
-  if(e.code==='KeyV'){ setView(save.view==='cab'?'side':'cab'); }
-  if(e.code==='Escape'){ G.phase==='paused'?resume():pause(); }
+  if(isForwardKey(e.code)||isBrakeKey(e.code)){ e.preventDefault(); if(!canDrive()) return; activeDriveKeys.add(e.code); refreshDriveInput(); return; }
+  if((e.code==='Space'||e.code==='KeyH')&&G.mode==='play'){ e.preventDefault(); honk(); }
+  if(e.code==='KeyV') setView(save.view==='cab'?'side':'cab');
+  if(e.code==='Escape'){ e.preventDefault(); G.phase==='paused'?resume():pause(); }
 });
-addEventListener('keyup',e=>{
-  if(e.code==='ArrowRight'||e.code==='KeyD'){ G.go=false; $('#btnGo').classList.remove('down'); }
-  if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='ArrowDown'){ G.brake=false; $('#btnBrake').classList.remove('down'); }
-});
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ pause(); if(AC) AC.suspend(); } else if(AC) AC.resume(); });
+addEventListener('keyup',e=>{ if(isForwardKey(e.code)||isBrakeKey(e.code)){ activeDriveKeys.delete(e.code); refreshDriveInput(); } });
+addEventListener('blur',()=>{ clearDriveInput(); if(G.mode==='play'&&G.phase==='run') pause(); else if(G.mode==='play') suspendGameAudio(); });
+addEventListener('focus',()=>{ if(gameAudioAllowed()) syncGameAudio(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearDriveInput(); if(G.mode==='play'&&G.phase==='run') pause(); suspendGameAudio(); } else if(gameAudioAllowed()) syncGameAudio(); });
 
 function pressStart(){ if(started) return; started=true; initAudio(); SND.start(); buzz(20); bgmStart(G.world); $('#press').classList.add('hidden'); $('#menu').classList.remove('hidden'); }
 $('#press').addEventListener('click',pressStart);
