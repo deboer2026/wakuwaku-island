@@ -169,13 +169,24 @@ function saveSettings(){safeSet('koro-bowl-settings-v1',JSON.stringify({sel,bump
 
 /* ---------- sound ---------- */
 let AC=null,nb=null,roll=null,lastHit=0,bgm=null,audioUnlocked=false,siteBgmEnabled=true;
+const sfxNodes=new Set();
+function trackSfx(node){sfxNodes.add(node);node.addEventListener('ended',()=>sfxNodes.delete(node),{once:true});return node;}
+function clearSfx(){for(const node of sfxNodes){try{node.stop();}catch(e){}}sfxNodes.clear();}
 try{if(window.WakuwakuBGM){bgm=new window.WakuwakuBGM('cute');siteBgmEnabled=bgm.enabled;}}catch(e){}
 function unlockAudio(){
   if(!soundOn||pauseReasons.size)return;
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
   if(bgm){try{bgm.setEnabled(soundOn&&siteBgmEnabled);if(soundOn&&siteBgmEnabled)bgm.start();}catch(e){}}
   audioUnlocked=!!AC;
+  if(AC&&AC.state==='suspended')AC.resume().then(restoreAudioAfterPause).catch(()=>{});
+  else restoreAudioAfterPause();
+}
+function restoreAudioAfterPause(){
+  if(!audioUnlocked||!soundOn||pauseReasons.size||document.hidden)return;
+  if(AC?.state==='suspended'){AC.resume().then(()=>{if(AC.state==='running')restoreAudioAfterPause();}).catch(()=>{});return;}
+  if(AC?.state!=='running')return;
+  if(bgm){try{bgm.setEnabled(siteBgmEnabled);if(siteBgmEnabled)bgm.start();}catch(e){}}
+  if(ball?.rolling&&AC?.state==='running'&&!roll)startRoll();
 }
 function audioAllowed(){return audioUnlocked&&soundOn&&!pauseReasons.size&&!document.hidden&&AC&&AC.state==='running';}
 function nbuf(a){ if(!nb){nb=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;} return nb; }
@@ -184,17 +195,17 @@ function tone(f,d,type='sine',v=.2,f2=null,delay=0){
   const o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
   if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.03);
+  o.connect(g).connect(a.destination); trackSfx(o); o.start(t); o.stop(t+d+.03);
 }
 function noise(d,v,f,delay=0,f2){
   if(!audioAllowed())return; const a=AC; const t=a.currentTime+delay;
   const s=a.createBufferSource(); s.buffer=nbuf(a); const fl=a.createBiquadFilter(); fl.type='bandpass';
   fl.frequency.setValueAtTime(f,t); if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d); fl.Q.value=1.2;
   const g=a.createGain(); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  s.connect(fl).connect(g).connect(a.destination); s.start(t); s.stop(t+d+.03);
+  s.connect(fl).connect(g).connect(a.destination); trackSfx(s); s.start(t); s.stop(t+d+.03);
 }
 function startRoll(){
-  if(!audioAllowed())return; const a=AC; stopRoll();
+  if(!audioAllowed()||roll)return; const a=AC;
   const s=a.createBufferSource(); s.buffer=nbuf(a); s.loop=true;
   const f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=260;
   const g=a.createGain(); g.gain.setValueAtTime(.0001,a.currentTime); g.gain.exponentialRampToValueAtTime(.5,a.currentTime+.15);
@@ -214,8 +225,8 @@ function vib(p){ try{navigator.vibrate&&navigator.vibrate(p)}catch(e){} }
 
 /* ---------- pause, timers, and responsive gates ---------- */
 function scheduleTimer(timer){if(timer.gameId!==gameId||pauseReasons.size)return;timer.started=performance.now();timer.id=setTimeout(()=>{timers.delete(timer);if(timer.gameId===gameId&&!pauseReasons.size)timer.fn();},timer.remaining);}
-function later(fn,ms){const timer={fn,remaining:ms,gameId,id:null,started:0};timers.add(timer);scheduleTimer(timer);return timer;}
-function cancelTimers(){for(const timer of timers){if(timer.id!==null){clearTimeout(timer.id);timer.id=null;timer.remaining=Math.max(0,timer.remaining-(performance.now()-timer.started));}}}
+function later(fn,ms,options={}){const timer={fn,remaining:ms,gameId,id:null,started:0,cancelOnPause:!!options.cancelOnPause};timers.add(timer);scheduleTimer(timer);return timer;}
+function cancelTimers(){for(const timer of timers){if(timer.id!==null){clearTimeout(timer.id);timer.id=null;if(timer.cancelOnPause){timers.delete(timer);continue;}timer.remaining=Math.max(0,timer.remaining-(performance.now()-timer.started));}else if(timer.cancelOnPause)timers.delete(timer);}}
 function invalidateTimers(){for(const timer of timers)clearTimeout(timer.id);timers.clear();}
 function resumeTimers(){for(const timer of timers)scheduleTimer(timer);}
 function setPause(reason,on){
@@ -224,8 +235,8 @@ function setPause(reason,on){
   const paused=pauseReasons.size>0;
   if(paused===wasPaused)return;
   $('app').classList.toggle('paused',paused);
-  if(paused){cancelDrag();cancelTimers();stopRoll();if(bgm){bgm.stop();if(bgm._ctx&&bgm._ctx.state==='running')bgm._ctx.suspend().catch(()=>{});}if(AC&&AC.state==='running')AC.suspend().catch(()=>{});}
-  else{acc=0;last=performance.now();resumeTimers();}
+  if(paused){cancelDrag();cancelTimers();stopRoll();clearSfx();if(bgm){bgm.stop();if(bgm._ctx&&bgm._ctx.state==='running')bgm._ctx.suspend().catch(()=>{});}if(AC&&AC.state==='running')AC.suspend().catch(()=>{});}
+  else{acc=0;last=performance.now();resumeTimers();restoreAudioAfterPause();}
 }
 function updateOrientation(){
   const narrow=Math.min(window.innerWidth,window.innerHeight)<=520;
@@ -299,7 +310,7 @@ if('ResizeObserver' in window)new ResizeObserver(resize).observe(app);
 function makePins(drop){
   pins=[]; const rows=[[200],[180,220],[160,200,240],[140,180,220,260]], ys=[290,256,222,188]; let k=0;
   rows.forEach((r,i)=>r.forEach(x=>{pins.push({x,y:ys[i],hx:x,hy:ys[i],vx:0,vy:0,down:false,gone:false,counted:false,goneT:0,fall:0,dir:1,rot:0,vr:0,seed:Math.random()*4,dropT:drop&&!reducedMotion?-k*.05:1});k++;}));
-  if(drop&&!reducedMotion)later(sDrop,250);
+  if(drop&&!reducedMotion)later(sDrop,250,{cancelOnPause:true});
 }
 function resetBall(){ ball={x:200,y:BALL_Y,vx:0,vy:0,rolling:false,inGutter:false,gx:0,spin:0,appear:reducedMotion?1:0}; trail=[]; state='aim'; }
 
@@ -389,7 +400,7 @@ function step(){
     if(ball.rolling){
       ball.x+=ball.vx; ball.y+=ball.vy; ball.spin+=ball.vx*.04+.12;
       if(ball.vy>-4)ball.vy=-4;
-      trail.push({x:ball.x,y:ball.y}); if(trail.length>14)trail.shift();
+      if(!reducedMotion){trail.push({x:ball.x,y:ball.y}); if(trail.length>14)trail.shift();}
       if(!ball.inGutter){
         if(bumpers){
           if(ball.x-BR<LANE_L){ball.x=LANE_L+BR;ball.vx=Math.abs(ball.vx)*.7;sBoing();bumpL=1;burst(LANE_L,ball.y,6);}
@@ -406,7 +417,7 @@ function step(){
   for(const p of pins){
     if(p.dropT<1){p.dropT+=1/60/.5;continue;}
     if(p.gone){p.goneT+=.035;p.x+=p.vx;p.y+=p.vy;p.vx*=.9;p.vy*=.9;continue;}
-    if(p.down){p.fall=Math.min(Math.PI/2,p.fall+.22);p.rot+=p.vr;p.vr*=.95;}
+    if(p.down){if(reducedMotion){p.fall=Math.PI/2;p.rot=0;p.vr=0;}else{p.fall=Math.min(Math.PI/2,p.fall+.22);p.rot+=p.vr;p.vr*=.95;}}
   }
   for(let s=0;s<3;s++){
   for(const p of pins){
@@ -430,7 +441,7 @@ function step(){
   }
   for(const p of parts){p.t+=1/60;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;if(p.type==='rect')p.vx+=Math.sin(T*3+p.rot)*.03;}
   parts=parts.filter(p=>p.t<p.life&&p.y<H+40);
-  for(const p of pops){p.t+=1/60;p.y+=p.vy;} pops=pops.filter(p=>p.t<p.life);
+  for(const p of pops){p.t+=1/60;if(!reducedMotion)p.y+=p.vy;} pops=pops.filter(p=>p.t<p.life);
   shake*=.88; flash=Math.max(0,flash-.03); fast=Math.max(0,fast-1/60); bumpL*=.9; bumpR*=.9;
 }
 function hitBallPin(p){
@@ -495,7 +506,7 @@ function drawPin(p){
   ctx.save(); ctx.globalAlpha=a; ctx.translate(p.x,p.y);
   ctx.fillStyle='rgba(90,40,10,.22)'; ctx.beginPath(); ctx.ellipse(0,1,10,4,0,0,Math.PI*2); ctx.fill();
   ctx.translate(0,off);
-  if(p.fall>0){ctx.rotate(p.rot+p.dir*p.fall);} else ctx.rotate(Math.sin(T*3+p.seed*3)*.04);
+  if(p.fall>0){ctx.rotate(p.rot+p.dir*p.fall);} else if(!reducedMotion)ctx.rotate(Math.sin(T*3+p.seed*3)*.04);
   pinPath(); const g=ctx.createLinearGradient(-10,0,10,0); g.addColorStop(0,'#e6e0ef'); g.addColorStop(.45,'#ffffff'); g.addColorStop(1,'#d8d0e6');
   ctx.fillStyle=g; ctx.fill(); ctx.lineWidth=1.6; ctx.strokeStyle='#a99cc4'; ctx.stroke();
   ctx.save(); pinPath(); ctx.clip(); ctx.fillStyle='#ff4d6d'; ctx.fillRect(-12,-28,24,2.6); ctx.fillRect(-12,-24,24,2.6); ctx.restore();
@@ -648,7 +659,7 @@ function showBest(){const b=getBest();$('best').textContent=b>0?`🏆 さいこ�
 syncSettings();
 
 /* ---------- live preference and lifecycle ---------- */
-function onMotionChange(event){reducedMotion=event.matches;if(reducedMotion){parts=[];trail=[];shake=0;flash=0;fast=0;if(ball)ball.appear=1;if(state==='result'&&resultAnimating){invalidateTimers();$('rscore').textContent=String(resultTarget??total());resultAnimating=false;}}last=performance.now();acc=0;}
+function onMotionChange(event){reducedMotion=event.matches;if(reducedMotion){parts=[];trail=[];pops.forEach(p=>{p.t=0;p.vy=0;});pins.forEach(p=>{p.dropT=1;if(p.down){p.fall=Math.PI/2;p.rot=0;p.vr=0;}});shake=0;flash=0;fast=0;if(ball)ball.appear=1;if(state==='result'&&resultAnimating){invalidateTimers();$('rscore').textContent=String(resultTarget??total());resultAnimating=false;}}last=performance.now();acc=0;}
 if(motionQuery.addEventListener)motionQuery.addEventListener('change',onMotionChange);else motionQuery.addListener(onMotionChange);
 document.addEventListener('visibilitychange',()=>{setPause('hidden',document.hidden);});
 window.addEventListener('blur',()=>{blurBlocked=true;setPause('blur',true);});

@@ -161,7 +161,7 @@ async function main() {
           const stats = await sharp(png).stats();
           stdev = Math.max(...stats.channels.map(c => c.stdev));
           webp = await sharp(png)
-            .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
+            .resize({ width: html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
             .webp({ quality: WEBP_QUALITY })
             .toBuffer();
 
