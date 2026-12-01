@@ -28,6 +28,7 @@ const CARD_GRADIENTS = {
   'クイズ':     'linear-gradient(145deg, #4FC3A1, #1A5C3A)',
   'そうぞう':   'linear-gradient(145deg, #C97FE0, #3D0D6B)',
   'レース':     'linear-gradient(145deg, #F9A825, #E53935)',
+  'スポーツ':   'linear-gradient(145deg, #8B68BD, #4E347A)',
   'がくしゅう': 'linear-gradient(145deg, #7986CB, #283593)',
   'ぼうけん':   'linear-gradient(145deg, #8ED8C1, #9B82D8)',
 };
@@ -1623,6 +1624,22 @@ const GAME_SVGS = {
       <path d="M82 15l1.7 3.4 3.8.6-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.6z" fill="#FF9FC0"/>
     </svg>
   ),
+  g_bowling: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
+      <path d="M23 12h54v62H23z" fill="#E6B477" stroke="#8B5E42" strokeWidth="3"/>
+      <path d="M34 58 50 19l16 39" fill="none" stroke="#FFF0CB" strokeWidth="4" strokeLinecap="round"/>
+      <g fill="#fff" stroke="#8B6A9E" strokeWidth="2">
+        <path d="M46 32c-5-7-2-14 4-14s9 7 4 14l4 13c1 5-3 8-8 8s-9-3-8-8z"/>
+        <path d="M37 42c-4-6-2-12 3-12s7 6 4 12l3 10c1 4-2 6-6 6s-7-2-6-6z"/>
+        <path d="M57 42c-4-6-2-12 3-12s7 6 4 12l3 10c1 4-2 6-6 6s-7-2-6-6z"/>
+      </g>
+      <path d="M42 37h16" stroke="#FF668E" strokeWidth="3"/>
+      <circle cx="50" cy="68" r="9" fill="#FF81B4" stroke="#8B5E9A" strokeWidth="2"/>
+      <circle cx="47" cy="65" r="2" fill="#fff"/>
+      <path d="m15 21 2 4 5 .7-3.5 3.4.8 5-4.3-2.3-4.4 2.3.9-5L9 25.7l5-.7z" fill="#FFD75E"/>
+    </svg>
+  ),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1770,6 +1787,12 @@ const GAMES = [
     zh:{ name:'精准停靠小火车', desc:'在星星站台\n稳稳停下！' },
     ko:{ name:'딱 맞춰 포포 열차', desc:'별이 있는 역에\n딱 맞게 멈춰요!' },
     es:{ name:'Tren Poppo Preciso', desc:'¡Frena justo en el andén\nestrellado!' } },
+  { id:'g_bowling', route:'/bowling', icon:'🎳', num:33, color:'#8B68BD', stars:5, isNew:true, category:'スポーツ',
+    ja:{ name:'ころころボウリング', desc:'どうぶつボールで ピンをたおそう！' },
+    en:{ name:'Korokoro Bowling', desc:'Roll an animal ball and knock down the pins!' },
+    zh:{ name:'滚滚保龄球', desc:'用动物球击倒保龄球瓶！' },
+    ko:{ name:'데굴데굴 볼링', desc:'동물 공을 굴려 핀을 쓰러뜨려요!' },
+    es:{ name:'Boliche Korokoro', desc:'¡Rueda una bola animal y derriba los bolos!' } },
 ];
 
 /* ════════════════════════════════════════════════════
@@ -1931,7 +1954,7 @@ const TOTAL_GAME_COUNT = Object.keys(GAME_META).length;
 /* ── 棚グループ定義(6棚)。アクションはゲーム性で2分割 ── */
 const SHELF_SHOOT_JUMP = ['s3','s4','g_sora','g_mori','g_block','g_donguri']; // ねらう・とぶ系
 const SHELF_GROUPS = [
-  { key:'asobu',    icon:'⚡', match:g => g.category==='アクション' && !SHELF_SHOOT_JUMP.includes(g.id),
+  { key:'asobu',    icon:'⚡', match:g => (g.category==='アクション' || g.category==='スポーツ') && !SHELF_SHOOT_JUMP.includes(g.id),
     label:{ja:'あそぶ',       en:'Play',        zh:'玩耍',   ko:'놀기',       es:'Jugar'    } },
   { key:'nerau',    icon:'🎯', match:g => SHELF_SHOOT_JUMP.includes(g.id),
     label:{ja:'ねらう・とぶ', en:'Aim & Jump',  zh:'瞄准・跳跃', ko:'조준・점프', es:'Apunta y salta' } },
