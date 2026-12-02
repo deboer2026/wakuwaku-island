@@ -60,6 +60,7 @@ const MAP = [
   ['/pitatto-poppo', 'pitatto_poppo_v1.html'],
   ['/reji', 'wakuwaku_reji_v1.html'],
   ['/bowling', 'bowling_v1.html'],
+  ['/freethrow', 'freethrow_v1.html'],
   ['/kudamono', 'kudamono_v2.html'],
   ['/kudamono-catch', 'kudamono_v2.html'],
   ['/kyoshitsu', 'sora_kyoshitsu_v1.html'],
@@ -119,6 +120,7 @@ async function main() {
 
   const browser = await puppeteer.launch({
     headless: 'new',
+    ...(process.env.PUPPETEER_EXECUTABLE_PATH ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH } : {}),
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--mute-audio'],
   });
 
@@ -137,12 +139,18 @@ async function main() {
 
       const url = `${BASE}/games/${html}`;
       try {
-        const res = await page.goto(url, { waitUntil: html === 'bowling_v1.html' ? 'load' : 'networkidle2', timeout: 45000 });
+        const res = await page.goto(url, { waitUntil: ['bowling_v1.html','freethrow_v1.html'].includes(html) ? 'load' : 'networkidle2', timeout: 45000 });
         if (!res || !res.ok()) throw new Error(`HTTP ${res ? res.status() : 'no response'}`);
         if (html === 'bowling_v1.html') {
           await page.waitForSelector('#startBtn', { visible: true, timeout: 10000 });
           await page.click('#startBtn');
           await page.waitForFunction(() => document.querySelector('#title')?.classList.contains('hidden'), { timeout: 5000 });
+          await new Promise(r => setTimeout(r, 900));
+        }
+        if (html === 'freethrow_v1.html') {
+          await page.waitForSelector('#playBtn', { visible: true, timeout: 10000 });
+          await page.click('#playBtn');
+          await page.waitForFunction(() => !document.querySelector('#titleScreen')?.classList.contains('show'), { timeout: 5000 });
           await new Promise(r => setTimeout(r, 900));
         }
 
@@ -161,7 +169,7 @@ async function main() {
           const stats = await sharp(png).stats();
           stdev = Math.max(...stats.channels.map(c => c.stdev));
           webp = await sharp(png)
-            .resize({ width: html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
+            .resize({ width: ['bowling_v1.html','freethrow_v1.html'].includes(html) ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
             .webp({ quality: WEBP_QUALITY })
             .toBuffer();
 
