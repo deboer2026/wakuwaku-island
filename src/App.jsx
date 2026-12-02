@@ -54,6 +54,7 @@ const KotsuSafety = lazy(() => import('./games/KotsuSafety'))
 const BallPool = lazy(() => import('./games/BallPool'))
 const WakuwakuReji = lazy(() => import('./games/WakuwakuReji'))
 const PitattoPoppo = lazy(() => import('./games/PitattoPoppo'))
+const Bowling = lazy(() => import('./games/Bowling'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const ParentsPage = lazy(() => import('./pages/ParentsPage'))
@@ -113,6 +114,7 @@ const GAME_ROUTES = new Set([
   '/ball-pool',
   '/reji',
   '/pitatto-poppo',
+  '/bowling',
   // 短縮URLエイリアスも記録
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
@@ -230,6 +232,7 @@ export default function App() {
         <Route path="/ball-pool" element={<GameWithSEO route="/ball-pool"><BallPool /></GameWithSEO>} />
         <Route path="/reji" element={<GameWithSEO route="/reji"><WakuwakuReji /></GameWithSEO>} />
         <Route path="/pitatto-poppo" element={<GameWithSEO route="/pitatto-poppo"><PitattoPoppo /></GameWithSEO>} />
+        <Route path="/bowling" element={<GameWithSEO route="/bowling"><Bowling /></GameWithSEO>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />

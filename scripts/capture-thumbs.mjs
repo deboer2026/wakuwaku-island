@@ -59,6 +59,7 @@ const MAP = [
   ['/kotsu-safety', 'kotsu_safety_v6.html'],
   ['/pitatto-poppo', 'pitatto_poppo_v1.html'],
   ['/reji', 'wakuwaku_reji_v1.html'],
+  ['/bowling', 'bowling_v1.html'],
   ['/kudamono', 'kudamono_v2.html'],
   ['/kudamono-catch', 'kudamono_v2.html'],
   ['/kyoshitsu', 'sora_kyoshitsu_v1.html'],
@@ -136,8 +137,14 @@ async function main() {
 
       const url = `${BASE}/games/${html}`;
       try {
-        const res = await page.goto(url, { waitUntil: 'networkidle2', timeout: 45000 });
+        const res = await page.goto(url, { waitUntil: html === 'bowling_v1.html' ? 'load' : 'networkidle2', timeout: 45000 });
         if (!res || !res.ok()) throw new Error(`HTTP ${res ? res.status() : 'no response'}`);
+        if (html === 'bowling_v1.html') {
+          await page.waitForSelector('#startBtn', { visible: true, timeout: 10000 });
+          await page.click('#startBtn');
+          await page.waitForFunction(() => document.querySelector('#title')?.classList.contains('hidden'), { timeout: 5000 });
+          await new Promise(r => setTimeout(r, 900));
+        }
 
         // ゲームのタイトル/セレクト画面はDOMで組まれ <canvas> は display:none の
         // パネル内に隠れていることが多い。canvasを直接撮ると失敗するか真っ白になるため、
@@ -154,7 +161,7 @@ async function main() {
           const stats = await sharp(png).stats();
           stdev = Math.max(...stats.channels.map(c => c.stdev));
           webp = await sharp(png)
-            .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
+            .resize({ width: html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
             .webp({ quality: WEBP_QUALITY })
             .toBuffer();
 
