@@ -1640,6 +1640,17 @@ const GAME_SVGS = {
       <path d="m15 21 2 4 5 .7-3.5 3.4.8 5-4.3-2.3-4.4 2.3.9-5L9 25.7l5-.7z" fill="#FFD75E"/>
     </svg>
   ),
+  g_freethrow: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#DDF5FF"/>
+      <path d="M12 70h76" stroke="#E9A85C" strokeWidth="10" strokeLinecap="round"/>
+      <path d="M75 12v30m-20-30h25v18H55z" fill="#FFF" stroke="#70558D" strokeWidth="3" strokeLinejoin="round"/>
+      <path d="M64 30v16m-9-5 9 5 9-5" fill="none" stroke="#FF769F" strokeWidth="2.5"/>
+      <circle cx="38" cy="57" r="13" fill="#FF9B36" stroke="#8D4B20" strokeWidth="2.5"/>
+      <path d="M30 47c6 8 10 15 15 20m-17-10c7 1 15-2 20-7m-17 19c1-9 7-16 14-20" fill="none" stroke="#8D4B20" strokeWidth="1.8"/>
+      <path d="m20 21 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFD75E"/>
+    </svg>
+  ),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1793,6 +1804,12 @@ const GAMES = [
     zh:{ name:'滚滚保龄球', desc:'用动物球击倒保龄球瓶！' },
     ko:{ name:'데굴데굴 볼링', desc:'동물 공을 굴려 핀을 쓰러뜨려요!' },
     es:{ name:'Boliche Korokoro', desc:'¡Rueda una bola animal y derriba los bolos!' } },
+  { id:'g_freethrow', route:'/freethrow', icon:'🏀', num:34, color:'#F27A38', stars:5, isNew:true, category:'スポーツ',
+    ja:{ name:'シュートでドーン！', desc:'フリースローで\nゴールを ねらおう！' },
+    en:{ name:'Free Throw Boom!', desc:'Swipe to shoot and\nscore at the hoop!' },
+    zh:{ name:'投篮砰！', desc:'滑动投篮，\n瞄准篮筐得分！' },
+    ko:{ name:'슛으로 쾅!', desc:'슛을 쏘아\n골대를 노려요!' },
+    es:{ name:'¡Tiro Boom!', desc:'Desliza para lanzar\ny encesta en el aro!' } },
 ];
 
 /* ════════════════════════════════════════════════════
