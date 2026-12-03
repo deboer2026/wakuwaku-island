@@ -119,7 +119,10 @@ const GAME_ROUTES = new Set([
   '/reji',
   '/pitatto-poppo',
   '/bowling',
-  '/homerun-kyousou', '/korokoro-pinball', '/parking-game', '/fuwafuwa-koubou',
+  '/homerun-kyousou',
+  '/korokoro-pinball',
+  '/parking-game',
+  '/fuwafuwa-koubou',
   // 短縮URLエイリアスも記録
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
