@@ -1640,6 +1640,10 @@ const GAME_SVGS = {
       <path d="m15 21 2 4 5 .7-3.5 3.4.8 5-4.3-2.3-4.4 2.3.9-5L9 25.7l5-.7z" fill="#FFD75E"/>
     </svg>
   ),
+  g_homerun_kyousou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#b9e8ff"/><path d="M0 68h100v17H0z" fill="#62b76e"/><circle cx="76" cy="20" r="13" fill="#fff" stroke="#f05d78" strokeWidth="2"/><path d="M67 12q10 5 18 16M85 12Q75 17 67 27" fill="none" stroke="#f05d78" strokeWidth="2"/><path d="M25 61 47 34l16 27" fill="#c27b45"/><circle cx="52" cy="29" r="9" fill="#ffd7bf"/><path d="M42 30q10-15 20 0" fill="#574463"/><path d="M29 42 17 18" stroke="#935b32" strokeWidth="5" strokeLinecap="round"/></svg>),
+  g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
+  g_parking_game: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#c7ecff"/><path d="M14 7h72v71H14z" fill="#e5e8ed"/><path d="M22 14v57M42 14v57M62 14v57M82 14v57" stroke="#fff" strokeWidth="3" strokeDasharray="7 5"/><path d="M28 43h37q6 0 6 6v9H24v-9q0-6 4-6z" fill="#ff7788" stroke="#843d54" strokeWidth="2"/><path d="m34 43 7-9h15l7 9" fill="#ffd1d5" stroke="#843d54" strokeWidth="2"/><circle cx="35" cy="59" r="5" fill="#343746"/><circle cx="60" cy="59" r="5" fill="#343746"/></svg>),
+  g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1793,6 +1797,31 @@ const GAMES = [
     zh:{ name:'滚滚保龄球', desc:'用动物球击倒保龄球瓶！' },
     ko:{ name:'데굴데굴 볼링', desc:'동물 공을 굴려 핀을 쓰러뜨려요!' },
     es:{ name:'Boliche Korokoro', desc:'¡Rueda una bola animal y derriba los bolos!' } },
+
+  { id:'g_homerun_kyousou', route:'/homerun-kyousou', icon:'⚾', num:34, color:'#3da6dc', stars:5, isNew:true, category:'スポーツ',
+    ja:{ name:'ドッカーン！ホームランきょうそう', desc:'タイミングを あわせて' },
+    en:{ name:'Home Run Dash', desc:'Time your swing and send the ball flying!' },
+    zh:{ name:'全垒打大赛', desc:'看准时机挥棒，把球打出去！' },
+    ko:{ name:'홈런 대결', desc:'타이밍을 맞춰 공을 날려요!' },
+    es:{ name:'Carrera de Jonrones', desc:'¡Calcula el golpe y lanza la pelota!' } },
+  { id:'g_korokoro_pinball', route:'/korokoro-pinball', icon:'🎯', num:35, color:'#7654cc', stars:5, isNew:true, category:'アクション',
+    ja:{ name:'ころころピンボール', desc:'ボールを はじいて ほしを あつめよう！' },
+    en:{ name:'Korokoro Pinball', desc:'Flip the ball and collect shining stars!' },
+    zh:{ name:'滚滚弹珠台', desc:'弹起小球，收集闪亮星星！' },
+    ko:{ name:'데굴데굴 핀볼', desc:'공을 튕겨서 반짝이는 별을 모아요!' },
+    es:{ name:'Pinball Korokoro', desc:'¡Lanza la bola y recoge estrellas!' } },
+  { id:'g_parking_game', route:'/parking-game', icon:'🚗', num:36, color:'#4b9fd1', stars:5, isNew:true, category:'パズル',
+    ja:{ name:'ちゅうしゃじょう だいさくせん！', desc:'くるまを うんてんして ぴったり とめよう！' },
+    en:{ name:'Parking Lot Mission', desc:'Drive each car and park it just right!' },
+    zh:{ name:'停车大作战', desc:'驾驶汽车，准确停进车位！' },
+    ko:{ name:'주차장 대작전', desc:'자동차를 운전해 주차 칸에 쏙 넣어요!' },
+    es:{ name:'Misión de Aparcamiento', desc:'¡Conduce y aparca cada coche en su sitio!' } },
+  { id:'g_fuwafuwa_koubou', route:'/fuwafuwa-koubou', icon:'🧁', num:37, color:'#e57ca6', stars:5, isNew:true, category:'そうぞう',
+    ja:{ name:'ふわふわこうぼう', desc:'パンと ケーキを かわいく つくろう！' },
+    en:{ name:'Fluffy Bakery', desc:'Make lovely cakes and breads!' },
+    zh:{ name:'软绵绵烘焙坊', desc:'制作可爱的蛋糕和面包！' },
+    ko:{ name:'폭신폭신 공방', desc:'귀여운 케이크와 빵을 만들어요!' },
+    es:{ name:'Panadería Esponjosa', desc:'¡Prepara pasteles y panes adorables!' } },
 ];
 
 /* ════════════════════════════════════════════════════
