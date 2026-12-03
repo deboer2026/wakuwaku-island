@@ -247,6 +247,7 @@ if(!CARS[save.car]||CARS[save.car].need>totalStars())save.car=0;
 
 /* ---------- サウンド ---------- */
 let AC=null,master=null,muted=save.muted===true,noiseBuf=null,eng=null,sharedBgm=null;
+hMute.textContent=muted?'🔇':'🔊';
 function stopSharedBgm(){
   if(!sharedBgm)return;
   try{sharedBgm.stop();const c=sharedBgm._ctx,old=sharedBgm._gain;if(c&&old){const g=c.createGain();g.gain.value=.14;g.connect(c.destination);sharedBgm._gain=g;old.disconnect();}if(c&&c.state==='running')c.suspend().catch(()=>{});}catch(e){}
@@ -398,7 +399,8 @@ function cancelLater(task){if(task&&timers.has(task)){if(task.id!==null)clearTim
 function clearTimers(){for(const task of timers)if(task.id!==null)clearTimeout(task.id);timers.clear();}
 function pauseGame(reason,on){
   const wasPaused=pauseReasons.size>0;
-  if(on)pauseReasons.add(reason);else pauseReasons.delete(reason);
+  if(on){if(pauseReasons.has(reason))return;pauseReasons.add(reason);}
+  else{if(!pauseReasons.has(reason))return;pauseReasons.delete(reason);}
   if(pauseReasons.size){releaseAll();engineStop();stopSharedBgm();if(!wasPaused)pauseTimers();if(AC&&AC.state==='running')AC.suspend().catch(()=>{});}
   else if(wasPaused&&!document.hidden){resumeTimers();if(AC&&AC.state==='suspended')AC.resume().then(()=>{if(!pauseReasons.size&&!document.hidden){startSharedBgm();if(state==='play')engineStart();}}).catch(()=>{});else{startSharedBgm();if(state==='play')engineStart();}}
 }
@@ -441,15 +443,15 @@ function layout(){
   const s=Math.max(.1,Math.min(aw/(W+28),ah/(H+28)));
   view.s=s;view.ox=(screenW-W*s)/2;view.oy=top+2+(ah-H*s)/2;
 }
-let resizeTimer=null,lastResizeW=0,lastResizeH=0;
+let resizeTimer=null,resizeToken=0,lastResizeW=0,lastResizeH=0;
 function resize(){
   const r=app.getBoundingClientRect();
   dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3000000/Math.max(1,r.width*r.height)));
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
   layout();
   if((state==='play'||state==='win')&&lastResizeW&&((r.width!==lastResizeW)||(r.height!==lastResizeH))){
-    releaseAll();pauseGame('rotate',true);clearTimeout(resizeTimer);const generation=runGeneration;
-    resizeTimer=setTimeout(()=>{if(generation===runGeneration)pauseGame('rotate',false);},350);
+    releaseAll();pauseGame('rotate',true);clearTimeout(resizeTimer);const token=++resizeToken;
+    resizeTimer=setTimeout(()=>{if(token!==resizeToken)return;resizeTimer=null;pauseGame('rotate',false);},350);
   }
   lastResizeW=r.width;lastResizeH=r.height;
 }

@@ -381,7 +381,7 @@ function validMade(m){
 }
 try{var sv=JSON.parse(SAFE_LS.getItem(KEY)||'null');
   if(sv&&typeof sv==='object'&&!Array.isArray(sv)){
-    if(Number.isFinite(+sv.stars)&&+sv.stars>=0)SAVE.stars=Math.min(36,Math.floor(+sv.stars));
+    if(Number.isFinite(+sv.stars)&&+sv.stars>=0)SAVE.stars=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(+sv.stars));
     if(sv.best&&typeof sv.best==='object'&&!Array.isArray(sv.best))Object.keys(sv.best).forEach(function(k){var v=+sv.best[k];if(/^(cake|bread)[12]$/.test(k)&&Number.isFinite(v)&&v>=0&&v<=9)SAVE.best[k]=Math.floor(v);});
     if(SHOPS[sv.shop])SAVE.shop=sv.shop;
     if(LV[sv.level])SAVE.level=sv.level;
@@ -966,7 +966,9 @@ function countResultStars(token,n){
 function finishRound(){
   if(isPaused())return;
   S.step='end';S.busy=true;
-  SAVE.stars=Math.min(36,SAVE.stars+S.stars);var key=S.shop+S.level;SAVE.best[key]=Math.max(+SAVE.best[key]||0,S.stars);save();
+  var priorStars=Number.isSafeInteger(SAVE.stars)&&SAVE.stars>=0?SAVE.stars:0;
+  var earnedStars=Number.isFinite(S.stars)&&S.stars>0?Math.floor(S.stars):0;
+  SAVE.stars=Math.min(Number.MAX_SAFE_INTEGER,priorStars+earnedStars);var key=S.shop+S.level;SAVE.best[key]=Math.max(+SAVE.best[key]||0,S.stars);save();
   var h='';S.log.forEach(function(l){h+='<div>'+productSVG(madeToData(l.made),{plate:true})+l.e+' '+'⭐⭐⭐'.slice(0,l.st)+'</div>';});
   $('resMade').innerHTML=h;$('resStarNum').textContent='0';
   var r=RANKS[S.shop],ri=S.stars>=9?3:(S.stars>=7?2:(S.stars>=5?1:0));$('resRank').textContent=r[ri];

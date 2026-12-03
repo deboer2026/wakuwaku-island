@@ -1329,12 +1329,12 @@ function frame(now){
 /* ================= screens & flow ================= */
 const $ = id => document.getElementById(id);
 let navLock = false, navToken = 0, resultToken = 0; const pauseReasons = new Set();
-let activeClock = 0, pausedResult = false;
+let activeClock = 0, pausedResult = false, pauseReturnScreen = null;
 const activeTimers = new Set();
 function scheduleActive(fn, delay, valid=()=>true){
   const entry={fn,remaining:Math.max(0,delay),started:0,id:null,valid};
   const arm=()=>{
-    if(pauseReasons.size||document.hidden||!valid())return;
+    if(entry.id!==null||pauseReasons.size||document.hidden||!valid())return;
     entry.started=performance.now();
     entry.id=setTimeout(()=>{entry.id=null;activeTimers.delete(entry);if(valid())fn();},entry.remaining);
   };
@@ -1346,6 +1346,12 @@ function pauseActiveTimers(){
 }
 function resumeActiveTimers(){for(const entry of activeTimers)entry.arm();}
 function cancelActiveTimers(){for(const entry of activeTimers)if(entry.id!==null)clearTimeout(entry.id);activeTimers.clear();}
+function cancelPendingTransitions(){pendingTransitions.clear();$('iris')?.classList.remove('close');}
+function activePauseScreen(){
+  if(S&&S.running)return 'game';
+  const active=[...document.querySelectorAll('.screen')].find(el=>el.classList.contains('on')&&el.id!=='pause'&&el.id!=='rotate');
+  return active?.id||(scr('result')?'result':null);
+}
 function nav(fn){
   if(navLock||pauseReasons.size||document.hidden)return;
   navLock=true;const token=++navToken;
@@ -1405,36 +1411,44 @@ function releaseInput(){
   if(typeof kd!=='undefined')kd.clear();keyL=keyR=false;
 }
 function startGame(theme){
-  pauseReasons.delete('manual');cancelActiveTimers();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;
+  pauseReasons.delete('manual');cancelActiveTimers();cancelPendingTransitions();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;pauseReturnScreen=null;
   setPage(theme); resetState(theme); hideAll(); resize(); last = performance.now();
   S.paused=!!(pauseReasons.size||document.hidden);
   if(S.paused){pauseActiveTimers();show(pauseReasons.has('rotate')?'rotate':'pause');}
   else{musicStop();musicStart('game', theme);}
 }
 function goSelect(){
-  pauseReasons.delete('manual');cancelActiveTimers();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;
+  pauseReasons.delete('manual');cancelActiveTimers();cancelPendingTransitions();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;pauseReturnScreen=null;
   if(S) S.running = false;
   releaseInput();setPage(null); buildSelect(); show('select');
   musicStop(); musicStart('menu');
 }
 function doPause(reason='manual'){
-  if(!S || (!S.running&&!scr('result'))) return;
-  const wasPaused=pauseReasons.size>0;
   if(reason==='rotate'&&LANDSCAPE.matches===false)return;
-  pauseReasons.add(reason);S.paused=true;releaseInput();musicStop();
+  const wasPaused=pauseReasons.size>0;
+  const returnScreen=wasPaused?pauseReturnScreen:activePauseScreen();
+  if(!returnScreen||pauseReasons.has(reason))return;
+  if(!wasPaused)pauseReturnScreen=returnScreen;
+  pauseReasons.add(reason);
+  if(S)S.paused=true;
+  releaseInput();musicStop();
   if(!wasPaused)pauseActiveTimers();
-  pausedResult=!S.running&&scr('result');
+  pausedResult=returnScreen==='result';
   if(AC&&AC.state==='running')AC.suspend().catch(()=>{});
   show(reason==='rotate'?'rotate':'pause');
 }
 function clearPause(reason){
-  pauseReasons.delete(reason);if(!S)return;
-  if(pauseReasons.size||document.hidden){S.paused=true;if(pauseReasons.has('rotate'))show('rotate');else show('pause');return;}
-  S.paused=false;last=performance.now();if(RM)[...pendingTransitions].forEach(finish=>finish());resumeActiveTimers();
+  if(!pauseReasons.has(reason))return;
+  pauseReasons.delete(reason);
+  if(pauseReasons.size||document.hidden){if(S)S.paused=true;if(pauseReasons.has('rotate'))show('rotate');else show('pause');return;}
+  const returnScreen=pauseReturnScreen||activePauseScreen();pauseReturnScreen=null;
+  if(S)S.paused=false;
+  last=performance.now();if(RM)[...pendingTransitions].forEach(finish=>finish());resumeActiveTimers();
   if(AC&&soundOn)AC.resume().catch(()=>{});
-  if(pausedResult){pausedResult=false;hideAll();show('result');return;}
-  if(S.running){hideAll();musicStart('game',S.theme);}
-  else if(scr('pause')||scr('rotate')){hideAll();show('result');}
+  hideAll();if(returnScreen&&returnScreen!=='game')show(returnScreen);
+  pausedResult=returnScreen==='result';
+  if(S&&S.running)musicStart('game',S.theme);
+  else if(returnScreen!=='result')musicStart('menu');
 }
 function gameOver(){
   if(!S || !S.running) return;
