@@ -119,8 +119,9 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 #iris.close{width:0;height:0;pointer-events:auto}
 
 @media (prefers-reduced-motion: reduce){
-  .menu-bg,.logo span,.press,.star.on,.record,#stickerGet .rays,#stickerGet .big{animation:none}
-  #iris{transition:none}
+  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:0.01ms!important}
+  .menu-bg,.logo span,.press,.star.on,.record,#stickerGet .rays,#stickerGet .big{animation:none!important}
+  #iris{transition:none!important}
 }
 </style>
 </head>
@@ -137,7 +138,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
   </section>
 
   <section id="select" class="screen menu-bg">
-    <div class="topbar"><button class="round" id="menuSound" aria-label="おと">🔊</button></div>
+    <div class="topbar"><button class="round" id="siteHome" aria-label="サイトのホームへもどる">🏠</button><button class="round" id="menuSound" aria-label="おと">🔊</button></div>
     <div class="inner">
       <div class="ribbon">ステージを えらぼう</div>
       <div class="cards" id="cards"></div>
@@ -204,8 +205,14 @@ const CW = 400, OY = 110, FH = 700, CH = OY + FH, G = 980;
 const FONT = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",sans-serif';
 const INK = '#2d1450';
 const motionQuery = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-let RM = !!(motionQuery && motionQuery.matches);
-if (motionQuery) motionQuery.addEventListener('change', e => { RM = e.matches; });
+let RM = !!(motionQuery && motionQuery.matches), settleResult = null;
+const pendingTransitions = new Set();
+if (motionQuery) motionQuery.addEventListener('change', e => {
+  RM = e.matches;
+  if (RM && S) { S.parts.length = 0; S.rings.length = 0; S.amb.length = 0; S.flyers.length = 0; S.shake = 0; S.flash = 0; S.zoom = 1; }
+  if (RM && !pauseReasons.size && !document.hidden) [...pendingTransitions].forEach(finish => finish());
+  if (RM && settleResult) settleResult();
+});
 const LANDSCAPE = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : { matches:false };
 
 const THEMES = {
@@ -250,11 +257,22 @@ const store = {
   get(k, d){ try{ const v = SAFE_LS.getItem('koro-' + k); return v == null ? (memoryStore[k] === undefined ? d : memoryStore[k]) : JSON.parse(v); }catch(e){ return memoryStore[k] === undefined ? d : memoryStore[k]; } },
   set(k, v){ memoryStore[k] = v; try{ SAFE_LS.setItem('koro-' + k, JSON.stringify(v)); }catch(e){} }
 };
+function loadBest(){
+  const raw=store.get('best',{}),out={};
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw))for(const theme of ORDER){const n=raw[theme];if(Number.isFinite(n)&&n>=0)out[theme]=Math.min(999999999,Math.floor(n));}
+  return out;
+}
+function loadStickers(){
+  const raw=store.get('stickers',{}),out={};
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw))for(const theme of ORDER){const list=raw[theme];out[theme]=Array.from({length:3},(_,i)=>Array.isArray(list)&&list[i]===true);}
+  else for(const theme of ORDER)out[theme]=[false,false,false];
+  return out;
+}
 function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 
 /* ================= audio ================= */
 let AC = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-let soundOn = store.get('sound', true);
+let soundOn = store.get('sound', true) === true;
 function initAudio(){
   if(!AC){
     try{
@@ -264,9 +282,9 @@ function initAudio(){
       musBus = AC.createGain(); musBus.gain.value = .36; musBus.connect(master);
     }catch(e){ AC = null; }
   }
-  if(AC && AC.state === 'suspended') AC.resume();
+  if(AC && AC.state === 'suspended' && !pauseReasons.size && !document.hidden) AC.resume().catch(()=>{});
 }
-function setSound(on){ soundOn = on; store.set('sound', on); if(master) master.gain.value = on ? 1 : 0; document.getElementById('menuSound').textContent = on ? '🔊' : '🔇'; if(!on)musicStop();else if(Music.on)musicStart(Music.mode,Music.theme); }
+function setSound(on){ soundOn = !!on; store.set('sound', soundOn); if(master) master.gain.value = soundOn ? 1 : 0; document.getElementById('menuSound').textContent = soundOn ? '🔊' : '🔇'; if(!soundOn)musicStop();else if(!pauseReasons.size&&!document.hidden)musicStart(S&&S.running?'game':'menu',S&&S.theme); }
 function osc(f, t, d, type, v, bus, f2){
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -437,6 +455,10 @@ const PRIZES = [
 
 /* ================= state ================= */
 let S = null, runGeneration = 0;
+const MAX_PARTICLES=360,MAX_RINGS=120,MAX_FLYERS=48;
+function addParticle(part){if(S.parts.length>=MAX_PARTICLES)S.parts.shift();S.parts.push(part);}
+function addRing(ring){if(S.rings.length>=MAX_RINGS)S.rings.shift();S.rings.push(ring);}
+function addFlyer(flyer){if(S.flyers.length>=MAX_FLYERS)S.flyers.shift();S.flyers.push(flyer);}
 let keyL = false, keyR = false;
 const TH = () => THEMES[S.theme];
 const curMult = () => (S.multT > 0 ? 2 : 1) * (S.feverT > 0 ? 2 : 1);
@@ -444,7 +466,7 @@ const curMult = () => (S.multT > 0 ? 2 : 1) * (S.feverT > 0 ? 2 : 1);
 function resetState(theme){
   S = { theme, running:true, paused:false, score:0, disp:0, scorePop:0, ballsLeft:3, balls:[], time:0, rt:0, introT:0, introIdx:0, started:false,
         ts:1, hitStop:0, zoom:1, flash:0, saveT:0, wallT:0, multT:0, feverT:0, combo:0, comboT:0, shake:0, hole:null, spawnQ:[], newT:0,
-        popups:[], parts:[], rings:[], flyers:[], amb:[], banner:null, flips:0, tut:!store.get('tutDone', false), ending:false,
+        popups:[], parts:[], rings:[], flyers:[], amb:[], banner:null, flips:0, tut:store.get('tutDone', false)!==true, ending:false,
         level:1, itemCool:0, missionCount:0, mi:null, nextMissionT:0, mPhase:0, bumperHits:0,
         stats:{ bumper:0, item:0, mover:0, hole:0, mission:0, fever:0 },
         masc:{ face:'normal', say:'', sayT:0, bounce:0 } };
@@ -460,7 +482,7 @@ function newBall(){ const b = makeBall(); b.waiting = true; S.balls.push(b); }
 function launchBall(b, manual){
   b.waiting = false; b.x = 365; b.y = 672; b.vx = 0; b.vy = -(1150 + Math.random()*150); b.laneT = 0;
   SFX.launch(); burst(365, 680, 14, ['#fff', TH().accent], 160);
-  S.rings.push({ x:365, y:672, r:8, max:40, t:0, col:'#ffffff' });
+  addRing({ x:365, y:672, r:8, max:40, t:0, col:'#ffffff' });
   if(manual) S.saveT = 8;
 }
 function spawnAuto(){ const b = makeBall(); S.balls.push(b); launchBall(b, false); }
@@ -502,16 +524,18 @@ function missionClear(){
 
 /* ================= effects ================= */
 function burst(x, y, n, colors, spd = 220, kind = 'dot'){
+  if(RM)return;
   for(let i = 0; i < n; i++){
     const a = Math.random()*Math.PI*2, v = spd*(.4 + Math.random()*.8);
-    S.parts.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:0, max:.45 + Math.random()*.45, size:2 + Math.random()*3,
+    addParticle({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:0, max:.45 + Math.random()*.45, size:2 + Math.random()*3,
       color:colors[i % colors.length], kind, rot:Math.random()*6, vr:(Math.random() - .5)*10 });
   }
 }
 function confetti(){
+  if(RM)return;
   const cols = ['#ff4f8b','#ffd84a','#4fd6ff','#8aff6b','#b38bff','#ff9a3d'];
   for(let i = 0; i < 90; i++)
-    S.parts.push({ x:Math.random()*CW, y:-20 - Math.random()*200, vx:(Math.random() - .5)*80, vy:80 + Math.random()*140, life:0, max:3 + Math.random(),
+    addParticle({ x:Math.random()*CW, y:-20 - Math.random()*200, vx:(Math.random() - .5)*80, vy:80 + Math.random()*140, life:0, max:3 + Math.random(),
       size:4 + Math.random()*4, color:cols[i % cols.length], kind:'rect', rot:Math.random()*6, vr:(Math.random() - .5)*8 });
 }
 function popup(text, x, y, color = '#fff', size = 18){ S.popups.push({ text, x, y, t:0, color, size }); }
@@ -573,8 +597,8 @@ function collectItem(it){
   SFX.item(); buzz(20);
   addScore(300, it.x, it.y, '#ffd84a');
   burst(it.x, it.y, 10, ['#fff', '#ffd84a'], 200, 'star');
-  S.rings.push({ x:it.x, y:it.y, r:14, max:46, t:0, col:'#ffd84a' });
-  S.flyers.push({ ch:th.item, sx:it.x, sy:it.y + OY, t:0, d:.6, k:'item' });
+  addRing({ x:it.x, y:it.y, r:14, max:46, t:0, col:'#ffd84a' });
+  addFlyer({ ch:th.item, sx:it.x, sy:it.y + OY, t:0, d:.6, k:'item' });
   say('やったね!', 'happy', 1.1);
   if(items.every(i => i.got) && S.feverT <= 0) startFever();
 }
@@ -593,7 +617,7 @@ function capture(b){
   S.stats.hole++; mEvent('hole');
   SFX.hole(); buzz(25); say('なにが でるかな?', 'surprised', 2.2, true);
   burst(hole.x, hole.y, 14, [TH().accent, '#fff'], 160, 'star');
-  S.rings.push({ x:hole.x, y:hole.y, r:10, max:50, t:0, col:TH().accent });
+  addRing({ x:hole.x, y:hole.y, r:10, max:50, t:0, col:TH().accent });
 }
 
 /* ================= physics ================= */
@@ -619,7 +643,7 @@ function step(h){
       SFX.bumper(i); buzz(12);
       addScore(100, bp.x, bp.y - 32, th.ring[i]); bumpCombo(bp.x, bp.y); mEvent('bumper');
       burst(b.x, b.y, 10, ['#fff', th.ring[i]], 230);
-      S.rings.push({ x:bp.x, y:bp.y, r:bp.r, max:bp.r + 34, t:0, col:th.ring[i] });
+      addRing({ x:bp.x, y:bp.y, r:bp.r, max:bp.r + 34, t:0, col:th.ring[i] });
       if(S.bumperHits % 15 === 0) say(['いいね!', 'ナイス!', 'その ちょうし!'][Math.floor(Math.random()*3)], 'happy', 1.1);
     });
     if(circ(b, peg.x, peg.y, peg.r, .6) && Math.random() < .3) SFX.peg();
@@ -631,7 +655,7 @@ function step(h){
         SFX.mover(); buzz(15); say('あたった!', 'surprised', 1.1);
         addScore(500, mover.x, mover.y - 30, '#7dffb0', true); bumpCombo(mover.x, mover.y); mEvent('mover');
         burst(mover.x, mover.y, 12, ['#fff', '#7dffb0', th.accent], 240, 'star');
-        S.rings.push({ x:mover.x, y:mover.y, r:20, max:60, t:0, col:'#7dffb0' });
+        addRing({ x:mover.x, y:mover.y, r:20, max:60, t:0, col:'#7dffb0' });
       }
     }
     if(S.wallT > 0) circ(b, guard.x, guard.y, guard.r, .7);
@@ -664,7 +688,7 @@ function allLost(){
   }
   S.ballsLeft--;
   SFX.drain(); S.shake = 8; buzz(60);
-  if(S.ballsLeft <= 0){ S.ending = true; const token=runGeneration; say('おつかれさま!', 'sad', 3, true); setTimeout(function finishWhenActive(){if(token!==runGeneration||!S||!S.running||!S.ending)return;if(pauseReasons.size||document.hidden){setTimeout(finishWhenActive,100);return;}gameOver();},1100); return; }
+  if(S.ballsLeft <= 0){ S.ending = true; const token=runGeneration; say('おつかれさま!', 'sad', 3, true); scheduleActive(gameOver,1100,()=>token===runGeneration&&!!S&&S.running&&S.ending); return; }
   if(S.ballsLeft === 1){ banner('ラストボール!', 'がんばって!', '#ff7a7a'); say('ラストだよ! がんばれー!', 'surprised', 2, true); }
   else { banner('あっ!', `のこり ${S.ballsLeft}こ`, '#ffffff'); say('まだまだ いけるよ!', 'sad', 1.8, true); }
   S.newT = 1.3;
@@ -1267,10 +1291,11 @@ function resize(){
   const st = document.getElementById('stage'), cs = getComputedStyle(st);
   const w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  scale = Math.max(.2, Math.min(w/CW, h/CH)); dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+  scale = Math.max(.2, Math.min(w/CW, h/CH)); dpr = Math.min(window.devicePixelRatio || 1, dprCap, Math.sqrt(3000000 / Math.max(1, CW*scale*CH*scale)));
   cv.style.width = CW*scale + 'px'; cv.style.height = CH*scale + 'px';
   cv.width = Math.round(CW*scale*dpr); cv.height = Math.round(CH*scale*dpr);
-  if(typeof ptrs!=='undefined'){ptrs.clear();if(typeof kd!=='undefined')kd.clear();keyL=keyR=false;} if(LANDSCAPE.matches && S && S.running && !S.paused) doPause('rotate');
+  if(typeof ptrs!=='undefined')releaseInput();
+  if(S&&S.running){if(LANDSCAPE.matches)doPause('rotate');else clearPause('rotate');}
 }
 
 /* ================= loop ================= */
@@ -1286,7 +1311,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const raw = Math.max(0, (now - last)/1000); last = Math.max(last, now);
   let dt = raw > 1/30 ? 1/30 : raw;
-  menuT += dt;
+  if(!pauseReasons.size&&!document.hidden)activeClock+=dt*1000;
+  menuT += RM ? Math.min(dt,.02) : dt;
   if(S && S.running && !S.paused && raw < .25){
     perfAcc += raw; perfN++;
     if(perfN >= 120){
@@ -1302,27 +1328,57 @@ function frame(now){
 
 /* ================= screens & flow ================= */
 const $ = id => document.getElementById(id);
-let navLock = false, resultToken = 0; const pauseReasons = new Set();
-function nav(fn){ if(navLock) return; navLock = true; setTimeout(() => { navLock = false; }, 1000); fn(); }
+let navLock = false, navToken = 0, resultToken = 0; const pauseReasons = new Set();
+let activeClock = 0, pausedResult = false;
+const activeTimers = new Set();
+function scheduleActive(fn, delay, valid=()=>true){
+  const entry={fn,remaining:Math.max(0,delay),started:0,id:null,valid};
+  const arm=()=>{
+    if(pauseReasons.size||document.hidden||!valid())return;
+    entry.started=performance.now();
+    entry.id=setTimeout(()=>{entry.id=null;activeTimers.delete(entry);if(valid())fn();},entry.remaining);
+  };
+  entry.arm=arm;activeTimers.add(entry);arm();return entry;
+}
+function pauseActiveTimers(){
+  const now=performance.now();
+  for(const entry of activeTimers){if(entry.id!==null){clearTimeout(entry.id);entry.id=null;entry.remaining=Math.max(0,entry.remaining-(now-entry.started));}}
+}
+function resumeActiveTimers(){for(const entry of activeTimers)entry.arm();}
+function cancelActiveTimers(){for(const entry of activeTimers)if(entry.id!==null)clearTimeout(entry.id);activeTimers.clear();}
+function nav(fn){
+  if(navLock||pauseReasons.size||document.hidden)return;
+  navLock=true;const token=++navToken;
+  scheduleActive(()=>{if(token===navToken)navLock=false;},1000,()=>token===navToken);
+  fn();
+}
 const scr = id => $(id).classList.contains('on');
 function show(id){ document.querySelectorAll('.screen').forEach(s => { if(s.id !== 'rotate') s.classList.toggle('on', s.id === id); }); }
 function hideAll(){ document.querySelectorAll('.screen').forEach(s => { if(s.id !== 'rotate') s.classList.remove('on'); }); }
 function iris(fn){
-  if(RM){ fn(); return; }
-  const el = $('iris'); el.classList.add('close'); SFX.whoosh();
-  setTimeout(() => { fn(); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('close'))); }, 450);
+  const token=runGeneration,el=$('iris');let fired=false;
+  const finish=()=>{
+    if(fired)return;fired=true;pendingTransitions.delete(finish);
+    if(token!==runGeneration)return;
+    fn();requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('close')));
+  };
+  pendingTransitions.add(finish);
+  if(RM){finish();return;}
+  el.classList.add('close');SFX.whoosh();
+  scheduleActive(finish,450,()=>!fired&&token===runGeneration);
 }
 function setPage(theme){
   const r = document.documentElement.style;
   if(theme){ r.setProperty('--page', THEMES[theme].frame[0]); r.setProperty('--page2', THEMES[theme].frame[1]); r.setProperty('--accent', THEMES[theme].flipper); }
   else ['--page', '--page2', '--accent'].forEach(p => r.removeProperty(p));
 }
+function sendSiteHome(){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'goHome'},location.origin);}
 
 $('logo').innerHTML = [...'ころころ'].map((c, i) => `<span style="animation-delay:${i*.1}s">${c}</span>`).join('') + '<br>' +
   [...'ピンボール'].map((c, i) => `<span class="y" style="animation-delay:${(i + 4)*.1}s">${c}</span>`).join('');
 
 function buildSelect(){
-  const best = store.get('best', {}), st = store.get('stickers', {});
+  const best = loadBest(), st = loadStickers();
   $('cards').innerHTML = ORDER.map(k => {
     const t = THEMES[k], got = (st[k] || []).filter(Boolean).length;
     const stars = '<i>★</i>'.repeat(got) + '<em>★</em>'.repeat(3 - got);
@@ -1331,45 +1387,63 @@ function buildSelect(){
   }).join('');
   $('cards').querySelectorAll('.card').forEach(b => b.addEventListener('click', () => nav(() => {
     initAudio(); SFX.select(); b.classList.add('picked');
-    setTimeout(() => iris(() => startGame(b.dataset.k)), 220);
+    const token=runGeneration;
+    scheduleActive(() => iris(() => startGame(b.dataset.k)), RM ? 0 : 220, () => token===runGeneration && !pauseReasons.size && !document.hidden);
   })));
 }
 function buildBook(){
-  const st = store.get('stickers', {});
+  const st = loadStickers();
   $('bookGrid').innerHTML = ORDER.map(k => {
     const t = THEMES[k], got = st[k] || [];
     return `<div class="book-row"><span class="ic">${t.icon}</span>` + t.stickers.map((s, i) =>
       got[i] ? `<div class="slot got">${s}</div>` : `<div class="slot">?<small>★${i + 1}つ</small></div>`).join('') + '</div>';
   }).join('');
 }
+function releaseInput(){
+  const el=document.getElementById('stage');
+  if(typeof ptrs!=='undefined'){for(const id of ptrs.keys())try{if(el.hasPointerCapture(id))el.releasePointerCapture(id);}catch(_){}ptrs.clear();}
+  if(typeof kd!=='undefined')kd.clear();keyL=keyR=false;
+}
 function startGame(theme){
-  pauseReasons.clear();runGeneration++; resultToken++;
+  pauseReasons.delete('manual');cancelActiveTimers();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;
   setPage(theme); resetState(theme); hideAll(); resize(); last = performance.now();
-  musicStop(); musicStart('game', theme);
+  S.paused=!!(pauseReasons.size||document.hidden);
+  if(S.paused){pauseActiveTimers();show(pauseReasons.has('rotate')?'rotate':'pause');}
+  else{musicStop();musicStart('game', theme);}
 }
 function goSelect(){
-  pauseReasons.clear();runGeneration++; resultToken++;
+  pauseReasons.delete('manual');cancelActiveTimers();navToken++;navLock=false;runGeneration++;resultToken++;settleResult=null;pausedResult=false;
   if(S) S.running = false;
-  setPage(null); buildSelect(); show('select');
+  releaseInput();setPage(null); buildSelect(); show('select');
   musicStop(); musicStart('menu');
 }
 function doPause(reason='manual'){
-  if(!S || !S.running || S.ending) return;
-  pauseReasons.add(reason);S.paused=true;keyL=keyR=false;ptrs.clear();if(typeof kd!=='undefined')kd.clear();musicStop();show(reason==='rotate'?'rotate':'pause');
+  if(!S || (!S.running&&!scr('result'))) return;
+  const wasPaused=pauseReasons.size>0;
+  if(reason==='rotate'&&LANDSCAPE.matches===false)return;
+  pauseReasons.add(reason);S.paused=true;releaseInput();musicStop();
+  if(!wasPaused)pauseActiveTimers();
+  pausedResult=!S.running&&scr('result');
+  if(AC&&AC.state==='running')AC.suspend().catch(()=>{});
+  show(reason==='rotate'?'rotate':'pause');
 }
 function clearPause(reason){
-  pauseReasons.delete(reason);if(!S||!S.running)return;
-  if(!pauseReasons.size){S.paused=false;hideAll();last=performance.now();musicStart('game',S.theme);}
-  else if(pauseReasons.has('rotate'))show('rotate');else show('pause');
+  pauseReasons.delete(reason);if(!S)return;
+  if(pauseReasons.size||document.hidden){S.paused=true;if(pauseReasons.has('rotate'))show('rotate');else show('pause');return;}
+  S.paused=false;last=performance.now();if(RM)[...pendingTransitions].forEach(finish=>finish());resumeActiveTimers();
+  if(AC&&soundOn)AC.resume().catch(()=>{});
+  if(pausedResult){pausedResult=false;hideAll();show('result');return;}
+  if(S.running){hideAll();musicStart('game',S.theme);}
+  else if(scr('pause')||scr('rotate')){hideAll();show('result');}
 }
 function gameOver(){
   if(!S || !S.running) return;
   S.running = false;
   const score = S.score, theme = S.theme, th = THEMES[theme], st0 = S.stats;
   const stars = STAR_LINES.filter(v => score >= v).length;
-  const best = store.get('best', {}), isNew = score > (best[theme] || 0);
+  const best = loadBest(), isNew = score > (best[theme] || 0);
   if(isNew){ best[theme] = score; store.set('best', best); }
-  const st = store.get('stickers', {}); st[theme] = st[theme] || [false, false, false];
+  const st = loadStickers();
   let newSticker = null;
   for(let i = 0; i < stars; i++) if(!st[theme][i]){ st[theme][i] = true; newSticker = th.stickers[i]; }
   store.set('stickers', st);
@@ -1387,26 +1461,40 @@ function gameOver(){
   $('newRecord').hidden = true; $('stickerGet').hidden = true; $('finalScore').textContent = '0';
   show('result');
   const tiles = [...document.querySelectorAll('#tally .tile')];
-  tiles.forEach((t, i) => setTimeout(() => { if(!live()) return; t.classList.add('show'); SFX.tick(); }, 300 + i*160));
+  const playSfx=()=>!pauseReasons.size&&!document.hidden&&soundOn;
+  const complete=()=>{
+    if(!live())return;cancelActiveTimers();settleResult=null;
+    tiles.forEach(t=>t.classList.add('show'));
+    $('finalScore').textContent=score.toLocaleString();
+    starEls.forEach((el,i)=>el.classList.toggle('on',i<stars));
+    if(isNew&&score>0)$('newRecord').hidden=false;
+    if(newSticker){$('stickerBig').textContent=newSticker;$('stickerGet').hidden=false;}
+    if(playSfx()){SFX.clear();SFX.prize();for(let i=0;i<stars;i++)SFX.star(i);}
+    if(!pauseReasons.size&&!document.hidden)musicStart('menu');
+  };
+  settleResult=complete;
+  if(RM){complete();return;}
+  tiles.forEach((t, i) => scheduleActive(() => { t.classList.add('show'); if(playSfx())SFX.tick(); },300+i*160,live));
   const t1 = 300 + tiles.length*160 + 150;
-  setTimeout(() => {
+  scheduleActive(() => {
     if(!live()) return;
-    const t0 = performance.now(), dur = 1100;
+    const t0 = activeClock, dur = 1100;
     (function count(now){
-      const k = Math.min(1, (now - t0)/dur);
+      if(!live())return;
+      const k = Math.min(1, (activeClock - t0)/dur);
       $('finalScore').textContent = Math.round(score*(1 - Math.pow(1 - k, 3))).toLocaleString();
-      if(!live()) return;
       if(k < 1){ requestAnimationFrame(count); return; }
-      for(let i = 0; i < stars; i++) setTimeout(() => { if(!live()) return; starEls[i].classList.add('on'); SFX.star(i); }, 250 + i*380);
+      for(let i = 0; i < stars; i++) scheduleActive(() => { starEls[i].classList.add('on'); if(playSfx())SFX.star(i); },250+i*380,live);
       const after = 300 + stars*380;
-      setTimeout(() => { if(live() && isNew && score > 0){ $('newRecord').hidden = false; SFX.prize(); } }, after);
-      if(newSticker) setTimeout(() => { if(!live()) return; $('stickerBig').textContent = newSticker; $('stickerGet').hidden = false; SFX.clear(); }, after + 450);
-      setTimeout(() => { if(live() && scr('result')) musicStart('menu'); }, after + 1500);
-    })(t0);
-  }, t1);
+      scheduleActive(() => { if(isNew&&score>0){$('newRecord').hidden=false;if(playSfx())SFX.prize();} },after,live);
+      if(newSticker)scheduleActive(() => { $('stickerBig').textContent=newSticker;$('stickerGet').hidden=false;if(playSfx())SFX.clear(); },after+450,live);
+      scheduleActive(() => { if(scr('result'))musicStart('menu'); },after+1500,live);
+    })();
+  },t1,live);
 }
 
 $('title').addEventListener('click', () => { initAudio(); SFX.select(); buildSelect(); show('select'); musicStart('menu'); });
+$('siteHome').addEventListener('click',e=>{e.stopPropagation();sendSiteHome();});
 $('menuSound').addEventListener('click', () => { initAudio(); setSound(!soundOn); });
 $('btnRetry').addEventListener('click', () => nav(() => { initAudio(); const k = S.theme; iris(() => startGame(k)); }));
 $('btnHome').addEventListener('click', () => nav(() => iris(goSelect)));
@@ -1443,7 +1531,8 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('contextmenu', e => e.preventDefault());
 const kd = new Map();
 window.addEventListener('keydown', e => {
-  if(e.code==='Escape'||e.code==='KeyP'){if(S&&S.running&&!S.paused)doPause();return;}
+  if(e.repeat)return;
+  if(e.code==='Escape'||e.code==='KeyP'){if(S&&(S.running||scr('result'))){if(pauseReasons.has('manual'))clearPause('manual');else doPause('manual');}return;}
   if(!S||!S.running||S.paused)return;
   if(['ArrowLeft','KeyZ'].includes(e.code))kd.set(e.code,'L');
   else if(['ArrowRight','Slash','KeyM'].includes(e.code))kd.set(e.code,'R');
@@ -1457,6 +1546,7 @@ window.addEventListener('blur',()=>doPause('blur'));
 window.addEventListener('focus',()=>clearPause('blur'));
 LANDSCAPE.addEventListener && LANDSCAPE.addEventListener('change',e=>{if(e.matches)doPause('rotate');else clearPause('rotate');});
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 
 resize();
 requestAnimationFrame(frame);

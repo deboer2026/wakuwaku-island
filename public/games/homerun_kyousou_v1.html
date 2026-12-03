@@ -106,14 +106,14 @@ const stageOpen = i => STAGES[i].need != null ? !!SAVE.cleared[STAGES[i].need] :
 let AC = null, master = null, sfxBus = null, noiseBuf = null;
 let muted = !!SAVE.muted;
 function initAudio() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC) { if (AC.state === 'suspended' && !pauseReasons.size && !document.hidden) AC.resume().catch(() => {}); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = muted ? 0 : .7; master.connect(AC.destination);
     sfxBus = AC.createGain(); sfxBus.connect(master);
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
     const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-    if (BGM.name) bgm(BGM.name);
+    if (!pauseReasons.size && !document.hidden && !muted && BGM.name) bgm(BGM.name);
   } catch (e) { AC = null; }
 }
 function note(f, t, d, type, v, dest, f2) {
@@ -160,10 +160,10 @@ const SFX = {
 };
 function vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 let jaVoice = null;
-function loadVoices() { try { jaVoice = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)) || null; } catch (e) {} }
+function loadVoices() { try { jaVoice = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang) && v.localService === true) || null; } catch (e) {} }
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 function say(t) {
-  if (muted || !jaVoice) return;
+  if (muted || !jaVoice || G.paused || document.hidden || pauseReasons.size) return;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = jaVoice; u.lang = 'ja-JP'; u.rate = 1.1; u.pitch = 1.35; speechSynthesis.speak(u); } catch (e) {}
 }
 
@@ -218,22 +218,25 @@ function unlockAudio() {
   initAudio();
   if (unlocked || !AC) return;
   try { const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0); } catch (e) {}
-  try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
   unlocked = true;
 }
 window.addEventListener('touchend', unlockAudio, { passive: true });
 window.addEventListener('click', unlockAudio);
 document.addEventListener('visibilitychange', () => {
+  setPauseReason('hidden', document.hidden);
   if (!AC) return;
-  if (document.hidden) AC.suspend(); else AC.resume();
+  if (document.hidden || pauseReasons.size) AC.suspend().catch(() => {});
+  else if (unlocked && !muted) AC.resume().then(() => BGM.name && bgm(BGM.name)).catch(() => {});
 });
+window.addEventListener('blur', () => setPauseReason('blur', true));
+window.addEventListener('focus', () => setPauseReason('blur', false));
 
 /* =================== canvas & camera =================== */
 const cvs = document.getElementById('game'), ctx = cvs.getContext('2d');
 let DPR = 1, SC = 1, W = 450, H = 800, OY = 0, CX = 225;
 function resize() {
   const r = cvs.getBoundingClientRect();
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3000000 / Math.max(1, r.width * r.height)));
   cvs.width = Math.round(r.width * DPR); cvs.height = Math.round(r.height * DPR);
   SC = Math.min(r.width / 450, r.height / 800);
   W = r.width / SC; H = r.height / SC; OY = H - 800; CX = W / 2;
@@ -345,22 +348,24 @@ function setPauseReason(reason, on) {
   if (on) pauseReasons.add(reason); else pauseReasons.delete(reason);
   G.paused = pauseReasons.size > 0;
   if (!before && G.paused) {
+    clearActivePointer();
     stopSharedBgm();
     if (AC && AC.state === 'running') AC.suspend().catch(() => {});
     if (window.speechSynthesis) speechSynthesis.cancel();
-  } else if (before && !G.paused && AC && unlocked && !muted && !document.hidden && BGM.name) {
-    AC.resume().then(() => bgm(BGM.name)).catch(() => {});
+  } else if (before && !G.paused && AC && unlocked && !muted && !document.hidden) {
+    AC.resume().then(() => { if (!pauseReasons.size && BGM.name) bgm(BGM.name); }).catch(() => {});
   }
-}if (!charOpen(G.char)) G.char = CHARS[0];
+}
+if (!charOpen(G.char)) G.char = CHARS[0];
 G.selIdx = CHARS.indexOf(G.char);
-let gt = 0, rt = 0;
+let gt = 0, rt = 0, runGeneration = 0;
 const parts = [], pops = [];
 function later(ms, fn) { G.timers.push({ at: gt + ms, fn }); }
 function setPhase(p) { G.phase = p; G.phaseStart = gt; }
 function curSky() { return (G.mode === 'play' || G.mode === 'result') ? STAGES[G.stage].sky : 'day'; }
 
 /* =================== particles & pops =================== */
-function spawn(p) { if (RM) return; parts.push(Object.assign({ x:0, y:0, vx:0, vy:0, g:0, drag:1, age:0, life:1, size:3, color:'#fff', type:'dot', layer:'front', rot:0, vr:0, grow:0 }, p)); }
+function spawn(p) { if (RM || parts.length >= 320) return; parts.push(Object.assign({ x:0, y:0, vx:0, vy:0, g:0, drag:1, age:0, life:1, size:3, color:'#fff', type:'dot', layer:'front', rot:0, vr:0, grow:0 }, p)); }
 function firework(x, y, big, quiet) {
   const pal = [['#ff5a5f','#ffd23f'],['#4ea8ff','#ffffff'],['#2fbf71','#ffd23f'],['#ff7eb3','#a98bff'],['#ff9f43','#fff3a0']];
   const cols = pick(pal), n = big ? 70 : 46;
@@ -390,13 +395,13 @@ function pop(text, x, y, o = {}) {
 
 /* =================== flow =================== */
 let TR = null;
-function go(fn, sys) { if (TR) { if (sys) TR.queue = fn; return; } TR = { t0: rt, fn, done: false }; }
-function toTitle() { setPauseReason('manual', false); setPauseReason('rotate', false); G.mode = 'title'; G.modeT = rt; G.paused = false; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
-function toSelect() { setPauseReason('manual', false); setPauseReason('rotate', false); G.mode = 'select'; G.modeT = rt; G.paused = false; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
-function toStage() { setPauseReason('manual', false); setPauseReason('rotate', false); G.mode = 'stage'; G.modeT = rt; G.paused = false; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
+function go(fn, sys) { if (TR) { if (sys) TR.queue = fn; return; } TR = { t0: gt, fn, done: false, generation: runGeneration }; }
+function toTitle() { runGeneration++; setPauseReason('manual', false); G.mode = 'title'; G.modeT = gt; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
+function toSelect() { runGeneration++; setPauseReason('manual', false); G.mode = 'select'; G.modeT = gt; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
+function toStage() { runGeneration++; setPauseReason('manual', false); G.mode = 'stage'; G.modeT = gt; G.timers = []; G.ball = null; G.follow = null; G.fever = false; G.phase = 'idle'; bgm('menu'); }
 function startStage(i) {
-  setPauseReason('manual', false); setPauseReason('rotate', false);
-  G.stage = i; G.mode = 'play'; G.modeT = rt; G.paused = false;
+  runGeneration++; TR = null; setPauseReason('manual', false);
+  G.stage = i; G.mode = 'play'; G.modeT = gt;
   Object.assign(G, { score:0, disp:0, pitchIdx:0, pitches:STAGES[i].seq(), hr:0, longest:0, combo:0, fever:false,
     ball:null, swung:false, lastRes:null, timers:[], follow:null, goalHit:false, cutin:null, practice:false, missStreak:0, popsN:0, meter:null, balloons:null });
   if (STAGES[i].balloons) initBalloons();
@@ -503,7 +508,7 @@ function contact(kind, err) {
     starBurst(sp.x, sp.y, 24);
     pop('カキーン！！', sp.x + 10, sp.y - 90, { size: 50, color: '#fff', stroke: '#ff5a5f', max: 900, rise: 30 });
     SFX.superHit(); G.cheer = 1;
-    G.cutin = { t0: rt + 130 }; later(100, () => SFX.cutin());
+    G.cutin = { t0: gt + 130 }; later(100, () => SFX.cutin());
   } else if (kind === 'hr') {
     G.hitstop = 90; G.flash = RM ? .2 : .6; G.shake = RM ? 3 : 11; G.punch = .7; vib(60);
     spawn({ x: sp.x, y: sp.y, type: 'ring', size: 10, grow: 340, life: .4, color: '#fff' });
@@ -612,10 +617,11 @@ function enterResult() {
   CHARS.forEach((c, j) => { if (!wasChar[j] && charOpen(c)) unlocks.push({ char: c, text: `${c.name}が なかまに なったよ！` }); });
   BATS.forEach((b, j) => { if (!wasBat[j] && batOpen(b)) unlocks.push({ bat: b, text: `「${b.name}」を ゲット！` }); });
   if (!wasAll && SAVE.cleared.every(Boolean)) unlocks.push({ icon: '👑', text: 'ぜんぶ クリア！ きみは ホームランおう！' });
-  G.res = { cleared, stars, unlocks, newBest: newBest && cleared, gc, t0: rt, ui: 0 };
-  G.mode = 'result'; G.modeT = rt; G.follow = null; G.ball = null; G.fever = false;
+  G.res = { cleared, stars, unlocks, newBest: newBest && cleared, gc, t0: gt, ui: 0 };
+  G.mode = 'result'; G.modeT = gt; G.follow = null; G.ball = null; G.fever = false;
   bgm('menu');
-  setTimeout(() => { if (G.mode !== 'result') return; SFX.stamp(); if (cleared) { SFX.fanfare(true); duck(3); say('ステージ クリア！'); confetti(120); } else SFX.sad(); }, 450);
+  const resultGeneration = runGeneration;
+  later(450, () => { if (resultGeneration !== runGeneration || G.mode !== 'result') return; SFX.stamp(); if (cleared) { SFX.fanfare(true); duck(3); say('ステージ クリア！'); confetti(120); } else SFX.sad(); });
 }
 
 /* =================== update =================== */
@@ -1225,6 +1231,12 @@ function rays(cx, cy, c1, alpha = .25) {
   for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, i * Math.PI / 8, i * Math.PI / 8 + Math.PI / 16); ctx.closePath(); ctx.fill(); }
   ctx.restore();
 }
+function sendSiteHome() { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'goHome' }, location.origin); }
+function drawPhoneIcon(x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#fff'; rr(-27, -45, 54, 90, 10); ctx.fill();
+  ctx.fillStyle = '#27355f'; rr(-21, -34, 42, 65, 4); ctx.fill();
+  ctx.fillStyle = '#fff'; circ(0, 38, 3); ctx.fill(); ctx.restore();
+}
 function muteBtn() { roundBtn('mute', W - 34, 34, 22, muted ? '🔇' : '🔊', { cb: toggleMute }); }
 function toggleMute() { muted = !muted; SAVE.muted = muted; save(); initAudio(); if (master) master.gain.value = muted ? 0 : .7; if (muted) stopSharedBgm(); else if (BGM.name && !pauseReasons.size) bgm(BGM.name); if (muted && window.speechSynthesis) speechSynthesis.cancel(); }
 function dim(a = .45) { ctx.fillStyle = `rgba(16,24,60,${a})`; ctx.fillRect(0, 0, W, H); }
@@ -1258,6 +1270,7 @@ function drawTitle() {
   }
   const total = SAVE.stars.reduce((a, b) => a + b, 0);
   outlined(`あつめた ほし ★ ${total} / 12`, CX, H * .88, 18, '#ffe066', '#2a1a3a', 5);
+  roundBtn('site-home', 34, 34, 22, '⌂', { text: true, color: '#4ea8ff', dark: '#2b74c7', cb: sendSiteHome });
   muteBtn();
 }
 function drawSelect() {
@@ -1407,7 +1420,7 @@ function drawHUD() {
     }
     if (gc > st.goal) outlined(`+${gc - st.goal}`, 18 + gw, 95, 16, '#ffe066', '#2a1a3a', 4, 'left');
   }
-  roundBtn('pause', W - 34, 34, 22, 'Ⅱ', { text: true, color: '#4ea8ff', dark: '#2b74c7', cb: () => { G.paused = true; } });
+  roundBtn('pause', W - 34, 34, 22, 'Ⅱ', { text: true, color: '#4ea8ff', dark: '#2b74c7', cb: () => setPauseReason('manual', true) });
   let ry = 82;
   const nt = !G.practice && G.pitches[G.pitchIdx + 1];
   if (nt && BALLS[nt].mult > 1 && (G.phase === 'announce' || G.phase === 'pitch')) {
@@ -1444,7 +1457,8 @@ function drawHUD() {
 }
 function drawCutin() {
   const c = G.cutin; if (!c) return;
-  const e = rt - c.t0; if (e < 0) return;
+  if (RM) { outlined('いっけーー！', CX, OY + 340, 42, '#fff', '#2a1a3a', 8); G.cutin = null; return; }
+  const e = gt - c.t0; if (e < 0) return;
   if (e > 950) { G.cutin = null; return; }
   const kin = clamp(e / 180, 0, 1), kout = clamp((e - 760) / 190, 0, 1);
   const dx = (1 - eio(kin)) * W * 1.2 - eio(kout) * W * 1.2, y0 = OY + 250, h = 180, def = G.char;
@@ -1464,12 +1478,12 @@ function drawPause() {
   dim(.6);
   panel(CX - 160, H * .3, 320, 300, { r: 30 });
   outlined('ひとやすみ', CX, H * .3 + 50, 34, '#3b2a1a', '#fff', 0);
-  button('resume', CX - 120, H * .3 + 90, 240, 60, 'つづける', { primary: true, color: '#2fbf71', dark: '#1f8a50', cb: () => { G.paused = false; } });
-  button('quit', CX - 120, H * .3 + 165, 240, 56, 'ステージを えらぶ', { color: '#4ea8ff', dark: '#2b74c7', size: 20, cb: () => { G.paused = false; go(toStage); } });
+  button('resume', CX - 120, H * .3 + 90, 240, 60, 'つづける', { primary: true, color: '#2fbf71', dark: '#1f8a50', cb: () => setPauseReason('manual', false) });
+  button('quit', CX - 120, H * .3 + 165, 240, 56, 'ステージを えらぶ', { color: '#4ea8ff', dark: '#2b74c7', size: 20, cb: () => { setPauseReason('manual', false); go(toStage); } });
   button('snd', CX - 120, H * .3 + 233, 240, 50, muted ? 'おと：オフ' : 'おと：オン', { color: '#ff9f43', dark: '#c46d1b', size: 19, cb: toggleMute });
 }
 function drawResult() {
-  const R = G.res, t = rt - R.t0, st = STAGES[G.stage];
+  const R = G.res, t = gt - R.t0, st = STAGES[G.stage];
   dim(.5); rays(CX, H * .25, R.cleared ? '#fff3a0' : '#bcd6ff', R.cleared ? .22 : .1);
   const ks = clamp((t - 300) / 250, 0, 1), sc = ks < 1 ? 3 - 2 * eio(ks) : 1;
   if (t > 300) {
@@ -1540,7 +1554,8 @@ function drawUnlock(R) {
 }
 function drawTransition() {
   if (!TR) return;
-  const e = rt - TR.t0, C = 300, HOLD = 120;
+  if (TR.generation !== runGeneration) { TR = null; return; }
+  const e = gt - TR.t0, C = 300, HOLD = 120;
   let k;
   if (e < C) k = 1 - eio(e / C);
   else if (e < C + HOLD) { k = 0; if (!TR.done) { TR.done = true; TR.fn(); } }
@@ -1587,20 +1602,25 @@ function render() {
   drawTransition();
   if (ROT) {
     ctx.fillStyle = 'rgba(16,24,60,.92)'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.translate(CX, H / 2 - 40); ctx.rotate(Math.sin(rt * .004) * .5); emoji('📱', 0, 0, 90); ctx.restore();
+    drawPhoneIcon(CX, H / 2 - 40);
     outlined('スマホを たてに してね', CX, H / 2 + 60, 40, '#fff', '#ff5a5f', 8);
   }
 }
-let last = performance.now();
+let last = performance.now(), activePointer = null;
+function clearActivePointer() {
+  if (activePointer === null) return;
+  try { if (cvs.hasPointerCapture(activePointer)) cvs.releasePointerCapture(activePointer); } catch (e) {}
+  activePointer = null;
+}
 function frame(now) {
   const dt = Math.min(50, now - last); last = now; rt = now;
   ROT = COARSE && innerWidth > innerHeight * 1.2 && innerHeight < 520;
   setPauseReason('rotate', ROT && G.mode === 'play');
   G.avgDt = (G.avgDt || 16) * .97 + dt * .03; if (!LOW && rt > 5000 && G.avgDt > 28) LOW = true;
   let gdt = dt;
-  if (G.cutin && rt - G.cutin.t0 < 950 && rt >= G.cutin.t0) gdt = dt * .12;
+  if (G.cutin && gt - G.cutin.t0 < 950 && gt >= G.cutin.t0) gdt = dt * .12;
   if (G.paused || TR && G.mode !== 'play') gdt = G.paused ? 0 : gdt;
-  if (G.hitstop > 0) { G.hitstop -= dt; updateParticles(dt * .15); }
+  if (!G.paused && G.hitstop > 0) { G.hitstop -= dt; updateParticles(dt * .15); }
   else if (gdt > 0) { gt += gdt; update(gdt); }
   updateCamera();
   render();
@@ -1611,6 +1631,8 @@ function frame(now) {
 function toLogical(e) { const r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left) / SC, y: (e.clientY - r.top) / SC }; }
 cvs.addEventListener('pointerdown', e => {
   e.preventDefault(); setPauseReason('blur', false); initAudio(); cvs.focus();
+  if (activePointer !== null) return;
+  activePointer = e.pointerId; try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
   if (TR || ROT) return;
   const { x, y } = toLogical(e);
   for (let i = btns.length - 1; i >= 0; i--) {
@@ -1623,7 +1645,11 @@ cvs.addEventListener('pointerdown', e => {
   if (G.mode === 'title') { SFX.click(); go(toSelect); return; }
   if (G.mode === 'play' && !G.paused) onTap();
 });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => cvs.addEventListener(type, e => {
+  if (activePointer === e.pointerId) activePointer = null;
+}));
 window.addEventListener('keydown', e => {
+  if (e.repeat) return;
   initAudio();
   if (TR) return;
   if (G.mode === 'play' && !G.paused && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); onTap(); return; }
