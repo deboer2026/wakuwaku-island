@@ -73,6 +73,10 @@ const MAP = [
   ['/neko', 'neko_chou_v1.html'],
   ['/neko-chou', 'neko_chou_v1.html'],
   ['/nurie', 'nurie_oekaki_v1.html'],
+  ['/rescue-tai', 'rescue_tai_v1.html'],
+  ['/nakayoshi-zoo', 'nakayoshi_zoo_v1.html'],
+  ['/kouen-asobo', 'kouen_asobo_v1.html'],
+  ['/grandma-town', 'grandma_town_v1.html'],
   ['/okashi-crossing', 'okashi_crossing.html'],
   ['/otakara-horihori', 'otakara_horihori_v1.html'],
   ['/puzzle', 'doubutsu_puzzle_v3.html'],
@@ -97,7 +101,22 @@ const WAIT_OVERRIDES = {
   'machi_v7.html': 7000,
   'animal_kart_v7.html': 6000,
   'sora_kyoshitsu_v1.html': 6000,
+  'grandma_town_v1.html': 12000,
 };
+const INTERACTIVE_CAPTURE_HTMLS = new Set([
+  'bowling_v1.html',
+  'rescue_tai_v1.html',
+  'nakayoshi_zoo_v1.html',
+  'kouen_asobo_v1.html',
+  'grandma_town_v1.html',
+]);
+const FULL_SIZE_THUMB_HTMLS = new Set([
+  'bowling_v1.html',
+  'rescue_tai_v1.html',
+  'nakayoshi_zoo_v1.html',
+  'kouen_asobo_v1.html',
+  'grandma_town_v1.html',
+]);
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -105,6 +124,33 @@ const onlyRoutes = args.filter(a => a.startsWith('/'));
 
 const exists = p => access(p).then(() => true, () => false);
 const outPath = route => path.join(OUT_DIR, `${route.replace(/^\//, '')}.webp`);
+
+async function prepareBatch2Capture(page, html) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  if (html === 'rescue_tai_v1.html' || html === 'nakayoshi_zoo_v1.html') {
+    await page.waitForSelector('#startBtn', { visible: true, timeout: 10000 });
+    await page.click('#startBtn');
+    await page.waitForSelector('#select.show', { timeout: 5000 });
+    await page.click('#openBtn');
+    await page.waitForSelector('#game.show', { timeout: 5000 });
+    if (html === 'nakayoshi_zoo_v1.html') await page.waitForSelector('#card:not(.hide)', { timeout: 5000 });
+    else await page.waitForSelector('#scene .avatar', { timeout: 5000 });
+    await wait(900);
+  } else if (html === 'kouen_asobo_v1.html') {
+    await page.waitForSelector('#startBtn', { visible: true, timeout: 10000 });
+    await page.click('#startBtn');
+    await page.waitForSelector('#hud:not(.hidden)', { timeout: 5000 });
+    await wait(900);
+  } else if (html === 'grandma_town_v1.html') {
+    await page.waitForFunction(() => {
+      const button = document.querySelector('#go');
+      return button && !button.disabled;
+    }, { timeout: 60000 });
+    await page.click('#go');
+    await page.waitForSelector('#title[hidden]', { timeout: 15000 });
+    await wait(1800);
+  }
+}
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
@@ -119,6 +165,9 @@ async function main() {
 
   const browser = await puppeteer.launch({
     headless: 'new',
+    ...((process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH)
+      ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH }
+      : {}),
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--mute-audio'],
   });
 
@@ -137,7 +186,7 @@ async function main() {
 
       const url = `${BASE}/games/${html}`;
       try {
-        const res = await page.goto(url, { waitUntil: html === 'bowling_v1.html' ? 'load' : 'networkidle2', timeout: 45000 });
+        const res = await page.goto(url, { waitUntil: INTERACTIVE_CAPTURE_HTMLS.has(html) ? 'load' : 'networkidle2', timeout: 45000 });
         if (!res || !res.ok()) throw new Error(`HTTP ${res ? res.status() : 'no response'}`);
         if (html === 'bowling_v1.html') {
           await page.waitForSelector('#startBtn', { visible: true, timeout: 10000 });
@@ -145,6 +194,7 @@ async function main() {
           await page.waitForFunction(() => document.querySelector('#title')?.classList.contains('hidden'), { timeout: 5000 });
           await new Promise(r => setTimeout(r, 900));
         }
+        await prepareBatch2Capture(page, html);
 
         // ゲームのタイトル/セレクト画面はDOMで組まれ <canvas> は display:none の
         // パネル内に隠れていることが多い。canvasを直接撮ると失敗するか真っ白になるため、
@@ -161,7 +211,7 @@ async function main() {
           const stats = await sharp(png).stats();
           stdev = Math.max(...stats.channels.map(c => c.stdev));
           webp = await sharp(png)
-            .resize({ width: html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
+            .resize({ width: FULL_SIZE_THUMB_HTMLS.has(html) ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
             .webp({ quality: WEBP_QUALITY })
             .toBuffer();
 
