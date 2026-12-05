@@ -582,8 +582,8 @@ function wig(el){if(!el||REDUCED||isPaused())return;el.classList.remove('wig');v
 var S={mode:SAVE.mode,level:SAVE.level,idx:0,stars:0,mist:0,step:'',phase:'',busy:true,ms:null,gid:0,missionGen:0,log:[],lastCaller:-1,
   drive:null,fire:null,med:null};
 var confirmOpen=false;
-var pauseReasons={confirm:false,hidden:document.hidden,blur:false,pagehide:false};
-var managedTimers=[],timersPaused=!!pauseReasons.hidden,pausedUiAnimations=[];
+var pauseReasons={confirm:false,hidden:document.hidden,blur:!!(document.hasFocus&&!document.hasFocus()),pagehide:false};
+var managedTimers=[],timersPaused=!!(pauseReasons.confirm||pauseReasons.hidden||pauseReasons.blur||pauseReasons.pagehide),pausedUiAnimations=[];
 function isPaused(){return !!(pauseReasons.confirm||pauseReasons.hidden||pauseReasons.blur||pauseReasons.pagehide);}
 function isGameActive(){var game=$('game');return !!(game&&game.classList.contains('show')&&!isPaused());}
 function armManagedTimer(t){
@@ -592,17 +592,18 @@ function armManagedTimer(t){
   t.id=setTimeout(function(){
     t.id=null;
     if(t.cancelled)return;
-    if(t.gid!==S.gid){t.cancelled=true;managedTimers=managedTimers.filter(function(x){return x!==t;});return;}
+    if(t.gid!==S.gid||t.missionGen!==S.missionGen){t.cancelled=true;managedTimers=managedTimers.filter(function(x){return x!==t;});return;}
     if(isPaused()){t.remaining=0;return;}
     t.cancelled=true;managedTimers=managedTimers.filter(function(x){return x!==t;});t.fn();
   },Math.max(0,t.remaining));
 }
 function scheduleManagedTimer(fn,ms,gid){
-  var t={fn:fn,remaining:Math.max(0,ms),gid:gid==null?S.gid:gid,id:null,started:0,cancelled:false};
+  var t={fn:fn,remaining:Math.max(0,ms),gid:gid==null?S.gid:gid,missionGen:S.missionGen,id:null,started:0,cancelled:false};
   managedTimers.push(t);if(!timersPaused&&!isPaused())armManagedTimer(t);return t;
 }
 function cancelManagedTimer(t){if(!t||t.cancelled)return;t.cancelled=true;if(t.id)clearTimeout(t.id);t.id=null;managedTimers=managedTimers.filter(function(x){return x!==t;});}
 function cancelAllManagedTimers(){managedTimers.slice().forEach(cancelManagedTimer);}
+function finishReducedResultCount(){var result=$('result');if(!REDUCED||S.step!=='end'||isPaused()||!result||!result.classList.contains('show'))return;cancelAllManagedTimers();$('resStarNum').textContent=S.stars;}
 function pauseManagedTimers(){if(timersPaused)return;timersPaused=true;managedTimers.forEach(function(t){if(t.id){clearTimeout(t.id);t.id=null;t.remaining=Math.max(0,t.remaining-(performance.now()-t.started));}});}
 function resumeManagedTimers(){if(!timersPaused)return;timersPaused=false;managedTimers.slice().forEach(armManagedTimer);}
 function animationTarget(a){try{return a.effect&&a.effect.target;}catch(e){return null;}}
@@ -618,7 +619,7 @@ function setPauseReason(reason,active){
   var was=isPaused();pauseReasons[reason]=!!active;if(reason==='confirm')confirmOpen=!!active;
   var now=isPaused();if(was===now)return;
   if(now){stopGameLoop();audioGestureUnlocked=false;pauseManagedTimers();pauseUiAnimations();cancelActiveInputs();hush();pauseSharedBgm();if(AC&&AC.state==='running')try{AC.suspend().catch(function(){});}catch(e){}}
-  else{resumeManagedTimers();resumeUiAnimations();if(REDUCED)finishEssentialAnimations();startGameLoop();}
+  else{finishReducedResultCount();resumeManagedTimers();resumeUiAnimations();if(REDUCED)finishEssentialAnimations();startGameLoop();}
 }
 function later(fn,ms){var g=S.gid,mg=S.missionGen;return scheduleManagedTimer(function(){if(g===S.gid&&mg===S.missionGen)fn();},ms,g);}
 document.addEventListener('rescue:motionchange',function(e){
@@ -626,12 +627,12 @@ document.addEventListener('rescue:motionchange',function(e){
   if(REDUCED){parts=[];cx.clearRect(0,0,innerWidth,innerHeight);Array.prototype.forEach.call(document.querySelectorAll('.spark'),function(el){el.remove();});
     var praiseEl=$('praise'),activePraise=false;if(praiseEl&&document.getAnimations)document.getAnimations().forEach(function(a){if(animationTarget(a)!==praiseEl)return;if(a.playState==='running')activePraise=true;try{a.cancel();}catch(e){}});
     if(praiseEl){if(activePraise&&isGameActive()){praiseEl.style.opacity='1';praiseEl.style.transform='translate(-50%,-50%) scale(1)';}else{praiseEl.style.opacity='';praiseEl.style.transform='';}}
-    if(isGameActive())finishEssentialAnimations();}
+    if(isGameActive())finishEssentialAnimations();finishReducedResultCount();}
 });
 window.addEventListener('blur',function(){setPauseReason('blur',true);});
 window.addEventListener('focus',function(){setPauseReason('blur',false);});
 window.addEventListener('pagehide',function(){setPauseReason('pagehide',true);});
-window.addEventListener('pageshow',function(e){if(e.persisted){setPauseReason('hidden',document.hidden);if(document.hasFocus)setPauseReason('blur',!document.hasFocus());setPauseReason('pagehide',false);}});
+window.addEventListener('pageshow',function(e){setPauseReason('hidden',document.hidden);if(typeof document.hasFocus==='function')setPauseReason('blur',!document.hasFocus());if(e.persisted)setPauseReason('pagehide',false);});
 function M(){return MODES[S.mode];}
 function show(id){Array.prototype.forEach.call(document.querySelectorAll('.screen'),function(s){s.classList.toggle('show',s.id===id);});}
 function setPrompt(icon,text,kind){var p=$('prompt');p.innerHTML='<span class="pi">'+icon+'</span><span class="pt">'+text+'</span>';
@@ -1093,7 +1094,7 @@ function mission_ok(icon){
   later(function(){$('hudStar').textContent=S.stars;S.idx++;nextMission();},3300);
 }
 function finishRound(){
-  if(S.resultCommitted)return;S.resultCommitted=true;cancelActiveInputs();S.step='end';S.busy=true;var before=SAVE.stars;
+  if(isPaused()||S.resultCommitted)return;S.resultCommitted=true;cancelActiveInputs();cancelAllManagedTimers();S.missionGen++;hush();S.step='end';S.busy=true;var before=SAVE.stars;
   var total=SAVE.stars+S.stars;SAVE.stars=Number.isSafeInteger(total)?total:Number.MAX_SAFE_INTEGER;
   var key=S.mode+S.level;if(own(BEST_KEYS,key))SAVE.best[key]=Math.max(+SAVE.best[key]||0,S.stars);save();
   var fresh=MEDALS.filter(function(d){return before<d.at&&SAVE.stars>=d.at;});
@@ -1102,7 +1103,7 @@ function finishRound(){
   var r=RANKS[S.mode],ri=S.stars>=9?3:(S.stars>=7?2:(S.stars>=5?1:0));$('resRank').textContent=r[ri];
   $('resUnlock').innerHTML=fresh.map(function(d){return '<span class="ub">'+d.e+'</span>「'+d.n+'」を もらったよ！';}).join('<br>');
   show('result');sfx.fanfare();confetti(140);
-  var n=0,gid=S.gid;function countResultStar(){if(gid!==S.gid||S.step!=='end'||n>=S.stars)return;n++;$('resStarNum').textContent=n;sfx.tap();if(n<S.stars)later(countResultStar,110);}if(S.stars>0)later(countResultStar,110);
+  var n=0,gid=S.gid;function countResultStar(){if(gid!==S.gid||S.step!=='end'||n>=S.stars)return;n++;$('resStarNum').textContent=n;sfx.tap();if(n<S.stars)later(countResultStar,110);}if(S.stars>0){if(REDUCED)$('resStarNum').textContent=S.stars;else later(countResultStar,110);}
   speak('おつかれさま！ '+r[ri].replace(/[^ぁ-んァ-ヶー 　]/g,'')+' だね！');
 }
 

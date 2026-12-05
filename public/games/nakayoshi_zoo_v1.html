@@ -473,9 +473,12 @@ function resumeAudioFromGesture(event){
   var needsBgm=sharedBgm?sharedBgmSuspended:!bgmTimer;
   if(bgmRequested&&needsBgm)startBgm();
 }
-document.addEventListener('visibilitychange',function(){setPauseReason('hidden',document.hidden);});
+document.addEventListener('visibilitychange',function(){
+  setPauseReason('hidden',document.hidden);
+  if(!document.hidden)resumeGameTimers();
+});
 window.addEventListener('blur',function(){setPauseReason('blur',true);});
-window.addEventListener('focus',function(){setPauseReason('blur',false);});
+window.addEventListener('focus',function(){setPauseReason('blur',false);if(!document.hidden)resumeGameTimers();});
 ['touchend','click'].forEach(function(ev){document.addEventListener(ev,resumeAudioFromGesture,{passive:true});});
 
 /* ===== えんしゅつ ===== */
@@ -560,7 +563,11 @@ function cancelGameTimer(t){if(t.id)clearTimeout(t.id);t.id=0;t.cancelled=true;g
 function armGameTimer(t){
   if(t.cancelled)return;
   if(t.gid!==S.gid){cancelGameTimer(t);return;}
-  if(isPaused()){t.id=0;return;}
+  if(isPaused()){
+    if(t.id){clearTimeout(t.id);t.remaining=Math.max(0,t.due-performance.now());t.id=0;}
+    return;
+  }
+  if(t.id)return;
   t.due=performance.now()+t.remaining;
   t.id=setTimeout(function(){
     t.id=0;
@@ -889,6 +896,7 @@ window.addEventListener('pageshow',function(ev){
   setPauseReason('pagehide',false);
   if(!document.hidden)setPauseReason('hidden',false);
   if(document.hasFocus){setPauseReason('blur',!document.hasFocus());}
+  if(!isPaused())resumeGameTimers();
 });
 })();
 </script>
