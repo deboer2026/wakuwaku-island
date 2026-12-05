@@ -13,8 +13,8 @@
   --oc:#ffffff; --oc-ink:#2f3a1f; --oc-line:#d3e6bd;
   color-scheme:light;
   box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-top:var(--sat,env(safe-area-inset-top,0px));
+  padding-bottom:var(--sab,env(safe-area-inset-bottom,0px));
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -27,7 +27,7 @@
   --veil:rgba(3,6,2,.65); --sub-btn:#2f3c25; --sub-ink:#eef6e2; color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+html{height:100%;scroll-padding-top:var(--sat,env(safe-area-inset-top,0px));background:var(--bg)}
 body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:800;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font-family:inherit;font-weight:800;color:inherit;border:none;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
@@ -245,7 +245,7 @@ button:focus-visible{outline:4px solid #ffb703;outline-offset:2px}
   if (motion.addEventListener) motion.addEventListener('change', finishMotion);
   else if (motion.addListener) motion.addListener(finishMotion);
 })();
-</script></head>
+</script><script src="/games/safe_area.js"></script></head>
 <body>
 <div id="app">
 
@@ -364,8 +364,10 @@ var NUM=3;
 
 /* ===== ほぞん ===== */
 var KEY='wakuwaku-zoo-v1';
+function safeLSGet(key){try{return localStorage.getItem(key);}catch(e){return null;}}
+function safeLSSet(key,value){try{localStorage.setItem(key,value);}catch(e){}}
 var SAVE={stars:0,best:{},zone:'savanna',level:1,zukan:{}};
-try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');
+try{var sv=JSON.parse(safeLSGet(KEY)||'null');
   if(sv&&typeof sv==='object'){
     if(Number.isSafeInteger(sv.stars)&&sv.stars>=0&&sv.stars<=1000000)SAVE.stars=sv.stars;
     if(sv.best&&typeof sv.best==='object'&&!Array.isArray(sv.best))Object.keys(sv.best).slice(0,32).forEach(function(k){var v=+sv.best[k];if(Number.isInteger(v)&&v>=0&&v<=9)SAVE.best[k]=v;});
@@ -373,7 +375,7 @@ try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');
     if(typeof sv.level==='number'&&LV[sv.level])SAVE.level=sv.level;
     if(sv.zukan&&typeof sv.zukan==='object'&&!Array.isArray(sv.zukan))Object.keys(sv.zukan).slice(0,Object.keys(ANIMALS).length).forEach(function(k){var v=+sv.zukan[k];if(ANIMALS[k]&&Number.isInteger(v)&&v>=1&&v<=999)SAVE.zukan[k]=v;});
   }}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){}}
+function save(){try{safeLSSet(KEY,JSON.stringify(SAVE));}catch(e){}}
 
 /* ===== おと ===== */
 var AC=null,master=null,muted=(function(){try{return typeof WakuwakuBGM==='function'&&!WakuwakuBGM.loadState();}catch(e){return false;}})(),noiseBuf=null,sharedBgm=null,bgmRequested=false;
@@ -416,7 +418,7 @@ var bgmTimer=null,bgmStep=0,bgmNext=0;
 function pauseSharedBgm(){if(!sharedBgm)return;sharedBgm.stop();try{if(sharedBgm._ctx&&sharedBgm._ctx.state==='running')sharedBgm._ctx.suspend().catch(function(){});}catch(e){}}
 function startBgm(){
   bgmRequested=true;
-  if(typeof WakuwakuBGM==='function'){
+  if(typeof WakuwakuBGM!=='undefined'&&typeof WakuwakuBGM==='function'){
     try{if(!sharedBgm){sharedBgm=new WakuwakuBGM('forest');sharedBgm.setEnabled(!muted);}if(!muted)sharedBgm.start();return;}catch(e){}
   }
   if(bgmTimer||!AC)return;
@@ -443,7 +445,7 @@ function speak(t){
 function hush(){if('speechSynthesis' in window){try{speechSynthesis.cancel();}catch(e){}}}
 function setMuted(m,persist){
   muted=m;if(master)master.gain.value=m?0:1;if(m)hush();
-  try{if(typeof WakuwakuBGM==='function'){if(persist!==false)WakuwakuBGM.saveState(!m);if(sharedBgm){sharedBgm.setEnabled(!m);if(m)pauseSharedBgm();else if(bgmRequested)sharedBgm.start();}}}catch(e){}
+  try{if(typeof WakuwakuBGM!=='undefined'&&typeof WakuwakuBGM==='function'){if(persist!==false)WakuwakuBGM.saveState(!m);if(sharedBgm){sharedBgm.setEnabled(!m);if(m)pauseSharedBgm();else if(bgmRequested)sharedBgm.start();}}}catch(e){}
   $('soundBtnT').textContent=m?'🔇 おと：オフ':'🔊 おと：オン';$('soundBtnG').textContent=m?'🔇':'🔊';
 }
 document.addEventListener('visibilitychange',function(){
@@ -645,7 +647,7 @@ function buildClean(){
     var d=document.createElement('span');d.className='dirt';d.id='dt'+i;d.textContent=DIRT[i%DIRT.length];d.style.left=x+'%';d.style.top=y+'%';sc.appendChild(d);
     S.dirt.push({x:x,y:y,on:true});
   }
-  $('panel').innerHTML='<div class="gauge"><i id="gfill"></i><span id="gtxt">のこり '+L.dirt+'こ</span></div><div style="text-align:center"><button class="big sub" id="sweepBtn">🧹 はく ボタン</button></div>';
+  $('panel').innerHTML='<div class="gauge"><i class="gfill"></i><span id="gtxt">のこり '+L.dirt+'こ</span></div><div style="text-align:center"><button class="big sub" id="sweepBtn">🧹 はく ボタン</button></div>';
   $('sweepBtn').addEventListener('click',function(){
     if(S.busy||S.phase!=='clean')return;
     for(var i=0;i<S.dirt.length;i++){if(S.dirt[i].on){sweepAt(stage.clientWidth*S.dirt[i].x/100,stage.clientHeight*S.dirt[i].y/100);break;}}
@@ -662,7 +664,7 @@ function sweepAt(px,py){
     }
   });
   S.dirt.forEach(function(d){if(d.on)left++;});
-  var tot=S.dirt.length,f=$('gfill'),t=$('gtxt');if(f)f.style.width=((tot-left)/tot*100)+'%';if(t)t.textContent=left?('のこり '+left+'こ'):'ピカピカ！';
+  var tot=S.dirt.length,f=document.querySelector('.gfill'),t=$('gtxt');if(f)f.style.width=((tot-left)/tot*100)+'%';if(t)t.textContent=left?('のこり '+left+'こ'):'ピカピカ！';
   if(!left&&S.phase==='clean'){
     S.phase='clean-done';S.busy=true;endRub();sfx.yay();praise('🧹','ピカピカ！');
     setPrompt('✨','おへやが きれいに なったね！','good');
@@ -674,7 +676,7 @@ function sweepAt(px,py){
 function buildBrush(){
   S.phase='brush';S.brush=0;
   var an=$('ani');an.style.left='50%';an.style.top='58%';an.style.fontSize='';
-  $('panel').innerHTML='<div class="gauge"><i id="gfill"></i><span>ピカピカ ゲージ</span></div><div style="text-align:center"><button class="big sub" id="scrubBtn">🧽 ごしごし ボタン</button></div>';
+  $('panel').innerHTML='<div class="gauge"><i class="gfill"></i><span>ピカピカ ゲージ</span></div><div style="text-align:center"><button class="big sub" id="scrubBtn">🧽 ごしごし ボタン</button></div>';
   $('scrubBtn').addEventListener('click',function(){
     if(S.busy||S.phase!=='brush')return;
     var an=$('ani');if(!an)return;var r=an.getBoundingClientRect(),sr=stage.getBoundingClientRect();
@@ -691,7 +693,7 @@ function brushAt(px,py,d){
   if(S.offAcc){S.offAcc=0;setPrompt('🧽','その ちょうし！ ピカピカに しよう');}
   S.brush=Math.min(1,S.brush+d/LV[S.level].brush);if(S.brush>.995)S.brush=1;
   S.scrubAcc=(S.scrubAcc||0)+d;if(S.scrubAcc>90){S.scrubAcc=0;sfx.scrub();burst(sr.left+px,sr.top+py,1,['✨','💧','💖']);}
-  var f=$('gfill');if(f)f.style.width=(S.brush*100)+'%';
+  var f=document.querySelector('.gfill');if(f)f.style.width=(S.brush*100)+'%';
   if(S.brush>=1&&S.phase==='brush'){
     S.phase='brush-done';S.busy=true;endRub();sfx.yay();var c=center(an);burst(c.x,c.y,12,['💖','💕','✨']);
     praise('💖','なかよし！');setPrompt('🥰',A().n+'が よろこんで いるよ！','good');

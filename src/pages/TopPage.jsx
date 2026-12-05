@@ -1640,6 +1640,57 @@ const GAME_SVGS = {
       <path d="m15 21 2 4 5 .7-3.5 3.4.8 5-4.3-2.3-4.4 2.3.9-5L9 25.7l5-.7z" fill="#FFD75E"/>
     </svg>
   ),
+  g_rescue_tai: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#FFE7DF"/>
+      <path d="M12 62h76v13H12z" fill="#9BD6F2"/>
+      <rect x="18" y="39" width="40" height="26" rx="4" fill="#F06A5F" stroke="#873D46" strokeWidth="2"/>
+      <path d="M58 46h17l10 10v9H58z" fill="#F06A5F" stroke="#873D46" strokeWidth="2"/>
+      <path d="M63 49h9l6 7H63z" fill="#D9F4FF"/>
+      <circle cx="31" cy="67" r="6" fill="#343849"/><circle cx="72" cy="67" r="6" fill="#343849"/>
+      <path d="M36 45h5v14h-5zM31.5 49.5h14v5h-14z" fill="#fff"/>
+      <path d="M12 21l5 6h-4v8h-4v-8H5zM87 18l-5 6h4v8h4v-8h4z" fill="#F7B943"/>
+    </svg>
+  ),
+  g_nakayoshi_zoo: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#E2F6E8"/>
+      <path d="M12 68h76v9H12z" fill="#7BCB81"/>
+      <circle cx="50" cy="43" r="24" fill="#AFA7D9"/>
+      <ellipse cx="26" cy="46" rx="10" ry="13" fill="#AFA7D9"/>
+      <ellipse cx="74" cy="46" rx="10" ry="13" fill="#AFA7D9"/>
+      <circle cx="42" cy="39" r="2.7" fill="#312E47"/><circle cx="58" cy="39" r="2.7" fill="#312E47"/>
+      <ellipse cx="50" cy="50" rx="11" ry="8" fill="#D5D0EB"/>
+      <path d="M47 52q3 3 6 0" fill="none" stroke="#554B77" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M14 22q9-9 18 0M68 22q9-9 18 0" fill="none" stroke="#64B96E" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="18" cy="33" r="4" fill="#FFCC63"/><circle cx="83" cy="35" r="4" fill="#FF9DB3"/>
+    </svg>
+  ),
+  g_kouen_asobo: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#DDF5FF"/>
+      <path d="M0 60h100v25H0z" fill="#8FD477"/>
+      <path d="M24 18h7v43h-7zM68 18h7v43h-7z" fill="#F08B51"/>
+      <path d="M26 22 67 22 51 43H28z" fill="#FFC957" stroke="#A65D3E" strokeWidth="2"/>
+      <path d="M32 43h18v19H32z" fill="#F8FBFF" stroke="#7398B4" strokeWidth="2"/>
+      <path d="M63 20v34M78 20v34M63 23h15" stroke="#7D62B0" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="70.5" cy="58" r="6" fill="#F06A84"/>
+      <path d="M13 19q7-9 14 0M82 13q5-6 10 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
+    </svg>
+  ),
+  g_grandma_town: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
+      <path d="M8 69h84v8H8z" fill="#B6A7D8"/>
+      <path d="m15 42 21-19 21 19v27H15z" fill="#F5BC7A" stroke="#8A6078" strokeWidth="2"/>
+      <path d="M11 43 36 20l25 23" fill="none" stroke="#A65C70" strokeWidth="5" strokeLinejoin="round"/>
+      <rect x="31" y="48" width="12" height="21" rx="5" fill="#9D78BF"/>
+      <circle cx="37" cy="42" r="8" fill="#FFD9B8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M29 40q8-12 16 0" fill="#F5F1E8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M68 55h20v11H68z" fill="#75B8DF"/><circle cx="73" cy="68" r="3" fill="#42435B"/><circle cx="83" cy="68" r="3" fill="#42435B"/>
+      <path d="M67 55l5-7h9l5 7" fill="#C7ECFF" stroke="#4A7695" strokeWidth="1.5"/>
+    </svg>
+  ),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1793,6 +1844,30 @@ const GAMES = [
     zh:{ name:'滚滚保龄球', desc:'用动物球击倒保龄球瓶！' },
     ko:{ name:'데굴데굴 볼링', desc:'동물 공을 굴려 핀을 쓰러뜨려요!' },
     es:{ name:'Boliche Korokoro', desc:'¡Rueda una bola animal y derriba los bolos!' } },
+  { id:'g_rescue_tai', route:'/rescue-tai', icon:'🚒', num:39, color:'#E86A5F', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'しゅつどう！レスキューたい', desc:'しょうぼうしや きゅうきゅうたいの\nおしごとを たいけんしよう！' },
+    en:{ name:'Rescue Crew', desc:'Answer emergency calls and help as a firefighter or paramedic!' },
+    zh:{ name:'出动！救援队', desc:'体验消防员和急救队员的工作！' },
+    ko:{ name:'출동! 구조대', desc:'소방관과 구급대원의 일을 체험해요!' },
+    es:{ name:'¡Equipo de rescate!', desc:'¡Conoce el trabajo de bomberos y paramédicos!' } },
+  { id:'g_nakayoshi_zoo', route:'/nakayoshi-zoo', icon:'🐘', num:40, color:'#65B77B', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'なかよし どうぶつえん', desc:'ごはん・おそうじ・おていれで\nどうぶつのおせわをしよう！' },
+    en:{ name:'Friendly Zoo', desc:'Feed, clean and care for animals, then try their quiz!' },
+    zh:{ name:'友好动物园', desc:'喂食、打扫、照顾动物，再来回答小测验！' },
+    ko:{ name:'사이좋은 동물원', desc:'먹이를 주고 청소와 돌봄을 한 뒤 퀴즈에 도전해요!' },
+    es:{ name:'Zoo de amigos', desc:'¡Dales de comer, limpia y cuida a los animales!' } },
+  { id:'g_kouen_asobo', route:'/kouen-asobo', icon:'🛝', num:41, color:'#46AFC9', stars:5, isNew:true, category:'アクション',
+    ja:{ name:'こうえんで あそぼう！', desc:'10この あそびに ちょうせん！\nシールを あつめよう！' },
+    en:{ name:'Let’s Play at the Park!', desc:'Explore the park, try 10 activities and collect stickers!' },
+    zh:{ name:'公园里玩耍！', desc:'探索公园，挑战10种游戏并收集贴纸！' },
+    ko:{ name:'공원에서 놀자!', desc:'공원을 탐험하고 10가지 놀이와 스티커에 도전해요!' },
+    es:{ name:'¡Vamos al parque!', desc:'¡Explora el parque, juega a 10 actividades y reúne pegatinas!' } },
+  { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
+    ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
+    en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
+    zh:{ name:'奶奶的城市漫步', desc:'探索街道、帮助邻居，还能乘坐交通工具！' },
+    ko:{ name:'할머니의 동네 산책', desc:'동네를 탐험하고 이웃을 도우며 탈것도 타요!' },
+    es:{ name:'Paseo con la abuela', desc:'¡Explora el pueblo, ayuda al vecindario y viaja en vehículos!' } },
 ];
 
 /* ════════════════════════════════════════════════════
