@@ -1812,15 +1812,36 @@ function init(){
   const b=$('go'); b.disabled=false; b.textContent=S.loaded&&(S.done.size||S.stamps)?'つづきから':'はじめる';
   requestAnimationFrame(t=>{ last=t; loop(t); });
 }
-const dayRollover=setInterval(()=>{const d=new Date();if(`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`!==TODAY&&S.started&&!S.dialog&&!document.hidden){save();toast('あたらしい ひに なったよ！');scheduleGameTimeout(()=>{if(!document.hidden)location.reload();},2000);}},30000);
+let dayCheckTimer=0,dayReloadTimer=0;
+function localDateKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
+function scheduleDayCheck(delay=30000){cancelGameTimeout(dayCheckTimer);dayCheckTimer=scheduleGameTimeout(checkDayRollover,delay);}
+function checkDayRollover(){
+  dayCheckTimer=0;
+  if(pageDisposed)return;
+  if(localDateKey()!==TODAY&&S.started){
+    if(isGamePaused()||S.dialog||S.active){scheduleDayCheck(1000);return;}
+    save();toast('あたらしい ひに なったよ！');
+    const generation=missionGeneration;
+    cancelGameTimeout(dayReloadTimer);
+    dayReloadTimer=scheduleGameTimeout(()=>{
+      dayReloadTimer=0;
+      if(pageDisposed)return;
+      if(generation!==missionGeneration||isGamePaused()||S.dialog||S.active){scheduleDayCheck(1000);return;}
+      location.reload();
+    },2000);
+    return;
+  }
+  scheduleDayCheck(30000);
+}
+scheduleDayCheck(30000);
 document.addEventListener('visibilitychange',()=>{
   if(pageDisposed)return;
   setPauseReason('hidden',document.hidden);
-  const d=new Date();if(!document.hidden&&`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`!==TODAY){if(S.started)save();scheduleGameTimeout(()=>{if(!document.hidden)location.reload();},0);}
+  if(!document.hidden&&localDateKey()!==TODAY){if(S.started)save();scheduleDayCheck(0);}
 });
 if(document.hidden)setPauseReason('hidden',true);
 window.addEventListener('pagehide',event=>{
-  if(S.started)save();pageDisposed=true;cancelAllGameTimers();clearInterval(dayRollover);cancelAnimationFrame(frameHandle);frameHandle=0;joyReset();clearDecorativeEffects();hush();pauseSharedBgm();
+  if(S.started)save();pageDisposed=true;cancelAllGameTimers();cancelAnimationFrame(frameHandle);frameHandle=0;joyReset();clearDecorativeEffects();hush();pauseSharedBgm();
   if(AC){AC.close().catch(()=>{});AC=null;}
   const geos=new Set(),mats=new Set(),textures=new Set();
   scene.traverse(object=>{
