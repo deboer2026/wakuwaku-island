@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import { startBGM, stopBGM, toggleBGM } from '../utils/audio';
@@ -2123,6 +2124,18 @@ function UtilityPanel({ lang, isMuted, onToggleMute, onChangeLang, onClose, onNa
 /* SSR/リロード間で島棚の並びを保持する(SPA内でTopへ戻っても同じ並び、
    フルリロードでのみ新しい並びになる)。SSR初期値は必ず元配列順。 */
 let _topGameOrderCache = null;
+let giftOfferedInPage = '';
+const GIFT_OFFER_KEY = 'ww_daily_gift_offered';
+function shouldOfferGift() {
+  const day = new Date().toDateString();
+  if (giftOfferedInPage === day) return false;
+  giftOfferedInPage = day;
+  try {
+    if (sessionStorage.getItem(GIFT_OFFER_KEY) === day) return false;
+    sessionStorage.setItem(GIFT_OFFER_KEY, day);
+  } catch { /* use the in-page guard when sessionStorage is unavailable */ }
+  return true;
+}
 
 /* ════════════════════════════════════════════════════
    TopPage 本体
@@ -2142,6 +2155,7 @@ export default function TopPage() {
   const [utilityOpen,  setUtilityOpen] = useState(false);
   const [coins,        setCoins]       = useState(0);
   const [loginBonus,   setLoginBonus]  = useState(null);
+  const [giftAvailable, setGiftAvailable] = useState(false);
   const [recentRoutes, setRecentRoutes]= useState([]);
   const [playHist,     setPlayHist]    = useState({});
   const [games,        setGames]       = useState(ALL_SHELF_GAMES);
@@ -2183,7 +2197,8 @@ export default function TopPage() {
     if (localStorage.getItem('wakuwaku_bgm') !== 'off') startBGM();
     setPlayCount(getPlayCount() + 1312);
     const bonus = checkLoginBonus();
-    if (bonus) setLoginBonus(bonus);
+    setGiftAvailable(Boolean(bonus));
+    if (bonus && shouldOfferGift()) setLoginBonus(bonus);
     return () => stopBGM();
   }, []);
 
@@ -2265,7 +2280,10 @@ export default function TopPage() {
   // 自ら onDismiss を呼ぶので、ここではcoins stateの更新だけ行い閉じない。
   function handleLoginBonusClaim() {
     const result = claimLoginBonus();
-    if (result) setCoins(result.coins);
+    if (!result) { setGiftAvailable(Boolean(checkLoginBonus())); return false; }
+    setCoins(result.coins);
+    setGiftAvailable(false);
+    return true;
   }
 
   function handleKisekaeChange(next) {
@@ -2281,7 +2299,8 @@ export default function TopPage() {
   ];
 
   return (
-    <div className="tp-wrap" style={{ transform: pull ? `translateY(${pull}px)` : undefined, transition: pull ? 'none' : 'transform .25s ease' }}>
+    <>
+    <div className="tp-wrap" lang={lang} inert={Boolean(loginBonus)} style={{ transform: pull ? `translateY(${pull}px)` : undefined, transition: pull ? 'none' : 'transform .25s ease' }}>
       {/* ── 引っ張って更新インジケーター ── */}
       <div className="tp-ptr" aria-hidden="true" style={{ top: `${pull - 46}px`, opacity: pull > 6 ? 1 : 0 }}>
         <span className={`tp-ptr-spin${ready ? ' tp-ptr-spin--ready' : ''}`} style={{ transform: `rotate(${pull * 3}deg)` }}>
@@ -2306,6 +2325,16 @@ export default function TopPage() {
         onResumeClick={(e) => resumeGame && handlePlay(resumeGame, e)}
         onCtaClick={scrollToGames}
       />
+
+      {giftAvailable && (
+        <button type="button" className="tp-gift-reopen" onClick={() => {
+          const current = checkLoginBonus();
+          setGiftAvailable(Boolean(current));
+          if (current) setLoginBonus(current);
+        }}>
+          🎁 {{ja:'きょうの プレゼント', en:"Today's Gift", zh:'今天的礼物', ko:'오늘의 선물', es:'Regalo de hoy'}[lang]}
+        </button>
+      )}
 
       <GameGrid
         lang={lang}
@@ -2482,8 +2511,11 @@ export default function TopPage() {
         onCoinsChange={setCoins}
       />
 
+
+    </div>
+
       {/* ── ログインボーナス ── */}
-      {loginBonus && (
+      {loginBonus && createPortal(
         <LoginBonus
           bonus={loginBonus.bonus}
           stampPos={loginBonus.stampPos}
@@ -2493,9 +2525,9 @@ export default function TopPage() {
           onClaim={handleLoginBonusClaim}
           onDismiss={() => setLoginBonus(null)}
           lang={lang}
-        />
+        />, document.body
       )}
 
-    </div>
+    </>
   );
 }

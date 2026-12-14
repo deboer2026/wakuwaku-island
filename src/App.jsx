@@ -119,6 +119,8 @@ const GAME_ROUTES = new Set([
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
 
+const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/puzzle']);
+
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
   const location = useLocation();
@@ -138,8 +140,11 @@ function RouteTracker() {
       try { sessionStorage.setItem('ww_nav_internal', '1'); } catch { /* private-mode storage can be unavailable */ }
     }
     if (GAME_ROUTES.has(location.pathname)) {
-      recordRecentGame(location.pathname);
-      recordGamePlay(location.pathname);
+      // These routes report a successful playable start from their own iframe.
+      if (!START_CONFIRMED_ROUTES.has(location.pathname)) {
+        recordRecentGame(location.pathname);
+        recordGamePlay(location.pathname);
+      }
       const meta = GAME_META[location.pathname];
       trackGameView({ route: location.pathname, name: meta?.name || '', category: meta?.category || '' });
     }

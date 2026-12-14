@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useIframeBridge } from '../hooks/useIframeBridge';
 import { useGameNav } from '../hooks/useGameNav';
+import { use3DGameEntry } from '../hooks/use3DGameEntry';
 import GameContent from '../seo/GameContent';
 import HomeChip from '../components/HomeChip';
 
@@ -10,6 +11,7 @@ export default function DoubutsuPuzzle() {
   const iframeRef = useRef(null);
   useGameNav(navigate);
   useIframeBridge(iframeRef);
+  use3DGameEntry(iframeRef, '/doubutsu-puzzle', navigate);
 
   return (
     <div className="game-page">
