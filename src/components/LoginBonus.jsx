@@ -10,6 +10,8 @@ const T = {
   stampTitle:{ ja: 'スタンプ', en: 'Stamps', zh: '印章', ko: '스탬프', es: 'Sellos' },
   stampNote: { ja: '7かい あつめると おおきい プレゼント', en: 'Collect all 7 for a big prize!', zh: '集齐7个可获得大礼物！', ko: '7개를 모으면 큰 선물!', es: '¡Junta las 7 para un gran regalo!' },
   get:       { ja: 'もらう！', en: 'Claim!', zh: '领取！', ko: '받기!', es: '¡Recibir!' },
+  later:     { ja: 'あとで', en: 'Later', zh: '稍后', ko: '나중에', es: 'Más tarde' },
+  claimRetry:{ ja: 'いまは うけとれなかったよ', en: 'Could not claim this gift', zh: '现在无法领取', ko: '지금은 받을 수 없어요', es: 'No se pudo recibir el regalo' },
   thanks:    { ja: 'ありがとう！', en: 'Thank you!', zh: '谢谢！', ko: '고마워!', es: '¡Gracias!' },
 };
 const tt = (lang, key) => (T[key][lang] || T[key].ja);
@@ -169,10 +171,11 @@ function PeekBuddy() {
 export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift, coinsBefore, onClaim, onDismiss, lang }) {
   const uid = useId();
   const [claimed, setClaimed] = useState(false);
+  const [claimFailed, setClaimFailed] = useState(false);
   const [displayAmount, setDisplayAmount] = useState(() => (isReducedMotion() ? bonus : 0));
   const claimedRef = useRef(false);
   const cardRef = useRef(null);
-  const btnRef = useRef(null);
+  const laterRef = useRef(null);
   const previousFocusRef = useRef(null);
   const countTimerRef = useRef(null);
   const dismissTimerRef = useRef(null);
@@ -195,12 +198,8 @@ export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift
     };
   }, []);
 
-  // ── 演出完了後にclaimボタンへフォーカス ──
-  useEffect(() => {
-    const reduce = isReducedMotion();
-    const t = setTimeout(() => { btnRef.current?.focus({ preventScroll: true }); }, reduce ? 0 : 1500);
-    return () => clearTimeout(t);
-  }, []);
+  // Immediately offer the reversible action; never steal focus after an animation.
+  useEffect(() => { laterRef.current?.focus({ preventScroll: true }); }, []);
 
   // ── 数字カウントアップ(reduced-motionでは即最終値) ──
   useEffect(() => {
@@ -231,7 +230,9 @@ export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift
         if (!focusables.length) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (!cardRef.current.contains(document.activeElement)) {
+          e.preventDefault(); (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault(); last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault(); first.focus();
@@ -248,7 +249,7 @@ export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift
     if (claimedRef.current) return;
     claimedRef.current = true;
     // 保存を先に済ませる(600ms遅延させない)。リロード/連打でも二重claimにならない。
-    onClaim();
+    if (!onClaim()) { setClaimFailed(true); laterRef.current?.focus(); return; }
     setClaimed(true);
     dismissTimerRef.current = setTimeout(() => { onDismiss(); }, 600);
   }
@@ -270,7 +271,7 @@ export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift
   }
 
   return (
-    <div className="lb-overlay">
+    <div className="lb-overlay" lang={lang}>
       <div className="lb-rays" aria-hidden="true">
         <svg viewBox="0 0 400 400">
           <g fill="rgba(255,240,180,.3)">
@@ -339,12 +340,15 @@ export default function LoginBonus({ bonus, stampPos, completedBefore, isBigGift
         </div>
 
         <button
-          ref={btnRef}
           className="lb-get"
           onClick={handleClaim}
-          disabled={claimed}
+          disabled={claimed || claimFailed}
         >
           {claimed ? tt(lang, 'thanks') : tt(lang, 'get')}
+        </button>
+        {claimFailed && <p role="status">{tt(lang, 'claimRetry')}</p>}
+        <button type="button" className="lb-later" ref={laterRef} onClick={onDismiss}>
+          {tt(lang, 'later')}
         </button>
       </div>
     </div>

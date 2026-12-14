@@ -144,11 +144,10 @@ export default function GameGrid({
         <p>{list.length}{tt(lang, 'count')}</p>
       </div>
 
-      <div className="cats" role="tablist" aria-label={tt(lang, 'catAria')}>
+      <div className="cats" role="group" aria-label={tt(lang, 'catAria')}>
         {categories.map(c => (
           <button
             key={c.key}
-            role="tab"
             className="cat"
             aria-pressed={catKey === c.key}
             aria-label={`${c.label[lang] || c.label.ja} ${games.filter(c.match).length}`}
@@ -160,11 +159,10 @@ export default function GameGrid({
         ))}
       </div>
 
-      <div className="filters" role="tablist" aria-label={lang === 'ja' ? 'しぼりこみ' : 'Filter'}>
+      <div className="filters" role="group" aria-label={lang === 'ja' ? 'しぼりこみ' : 'Filter'}>
         {subFilters.map(f => (
           <button
             key={f.key}
-            role="tab"
             className="chip"
             aria-pressed={subKey === f.key}
             onClick={() => setSubKey(f.key)}
