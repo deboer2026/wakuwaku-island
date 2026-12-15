@@ -1642,6 +1642,7 @@ const GAME_SVGS = {
       <circle cx="18" cy="33" r="4" fill="#FFCC63"/><circle cx="83" cy="35" r="4" fill="#FF9DB3"/>
     </svg>
   ),
+  g_parking_game: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#c7ecff"/><path d="M14 7h72v71H14z" fill="#e5e8ed"/><path d="M22 14v57M42 14v57M62 14v57M82 14v57" stroke="#fff" strokeWidth="3" strokeDasharray="7 5"/><path d="M28 43h37q6 0 6 6v9H24v-9q0-6 4-6z" fill="#ff7788" stroke="#843d54" strokeWidth="2"/><path d="m34 43 7-9h15l7 9" fill="#ffd1d5" stroke="#843d54" strokeWidth="2"/><circle cx="35" cy="59" r="5" fill="#343746"/><circle cx="60" cy="59" r="5" fill="#343746"/></svg>),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1870,6 +1871,12 @@ const GAMES = [
     zh:{ name:'友好动物园', desc:'喂食、打扫、照顾动物，再来回答小测验！' },
     ko:{ name:'사이좋은 동물원', desc:'먹이를 주고 청소와 돌봄을 한 뒤 퀴즈에 도전해요!' },
     es:{ name:'Zoo de amigos', desc:'¡Dales de comer, limpia y cuida a los animales!' } },
+  { id:'g_parking_game', route:'/parking-game', icon:'🚗', num:38, color:'#4b9fd1', stars:5, isNew:true, category:'パズル',
+    ja:{ name:'ちゅうしゃじょう だいさくせん！', desc:'くるまを うんてんして ぴったり とめよう！' },
+    en:{ name:'Parking Lot Mission', desc:'Drive each car and park it just right!' },
+    zh:{ name:'停车大作战', desc:'驾驶汽车，准确停进车位！' },
+    ko:{ name:'주차장 대작전', desc:'자동차를 운전해 주차 칸에 쏙 넣어요!' },
+    es:{ name:'Misión de Aparcamiento', desc:'¡Conduce y aparca cada coche en su sitio!' } },
 ];
 
 /* ════════════════════════════════════════════════════
