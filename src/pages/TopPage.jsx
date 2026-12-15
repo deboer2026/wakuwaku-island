@@ -1653,6 +1653,17 @@ const GAME_SVGS = {
       <path d="M13 19q7-9 14 0M82 13q5-6 10 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
     </svg>
   ),
+  g_freethrow: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#DDF5FF"/>
+      <path d="M12 70h76" stroke="#E9A85C" strokeWidth="10" strokeLinecap="round"/>
+      <path d="M75 12v30m-20-30h25v18H55z" fill="#FFF" stroke="#70558D" strokeWidth="3" strokeLinejoin="round"/>
+      <path d="M64 30v16m-9-5 9 5 9-5" fill="none" stroke="#FF769F" strokeWidth="2.5"/>
+      <circle cx="38" cy="57" r="13" fill="#FF9B36" stroke="#8D4B20" strokeWidth="2.5"/>
+      <path d="M30 47c6 8 10 15 15 20m-17-10c7 1 15-2 20-7m-17 19c1-9 7-16 14-20" fill="none" stroke="#8D4B20" strokeWidth="1.8"/>
+      <path d="m20 21 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFD75E"/>
+    </svg>
+  ),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1812,6 +1823,12 @@ const GAMES = [
     zh:{ name:'公园里玩耍！', desc:'探索公园，挑战10种游戏并收集贴纸！' },
     ko:{ name:'공원에서 놀자!', desc:'공원을 탐험하고 10가지 놀이와 스티커에 도전해요!' },
     es:{ name:'¡Vamos al parque!', desc:'¡Explora el parque, juega a 10 actividades y reúne pegatinas!' } },
+  { id:'g_freethrow', route:'/freethrow', icon:'🏀', num:34, color:'#F27A38', stars:5, isNew:true, category:'スポーツ',
+    ja:{ name:'シュートでドーン！', desc:'フリースローで\nゴールを ねらおう！' },
+    en:{ name:'Free Throw Boom!', desc:'Swipe to shoot and\nscore at the hoop!' },
+    zh:{ name:'投篮砰！', desc:'滑动投篮，\n瞄准篮筐得分！' },
+    ko:{ name:'슛으로 쾅!', desc:'슛을 쏘아\n골대를 노려요!' },
+    es:{ name:'¡Tiro Boom!', desc:'Desliza para lanzar\ny encesta en el aro!' } },
 ];
 
 /* ════════════════════════════════════════════════════
