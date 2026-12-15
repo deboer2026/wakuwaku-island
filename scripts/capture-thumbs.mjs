@@ -15,14 +15,22 @@
  * 環境変数:
  *   THUMB_BASE  取得元(既定: https://wakuwakuislands.com)
  *               ローカル検証時は `npx serve public` 等で http://localhost:3000 を指定
+ *   CHROME_PATH Puppeteer同梱版がない環境で使用するChrome実行ファイル
  */
 import { mkdir, access, copyFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createServer } from 'vite';
 
 const puppeteer = (await import('puppeteer')).default;
 const sharp = (await import('sharp')).default;
 
-const BASE = process.env.THUMB_BASE || 'https://wakuwakuislands.com';
+let localServer = null;
+let BASE = process.env.THUMB_BASE || 'https://wakuwakuislands.com';
+if (BASE === 'local') {
+  localServer = await createServer({ configFile: './vite.config.js', server: { host: '127.0.0.1', port: 0 } });
+  await localServer.listen();
+  BASE = `http://127.0.0.1:${localServer.httpServer.address().port}`;
+}
 const OUT_DIR = path.resolve('public/thumbs');
 const VIEWPORT = { width: 800, height: 600 };   // カード比4:3
 const THUMB_WIDTH = 480;                         // 出力webp幅
@@ -70,6 +78,10 @@ const MAP = [
   ['/moji-asobi', 'moji_asobi_v2.html'],
   ['/mori', 'mori_v4.html'],
   ['/mura', 'mura_v1.html'],
+  ['/homerun-kyousou', 'homerun_kyousou_v1.html'],
+  ['/korokoro-pinball', 'korokoro_pinball_v1.html'],
+  ['/parking-game', 'parking_game_v1.html'],
+  ['/fuwafuwa-koubou', 'fuwafuwa_koubou_v1.html'],
   ['/neko', 'neko_chou_v1.html'],
   ['/neko-chou', 'neko_chou_v1.html'],
   ['/nurie', 'nurie_oekaki_v1.html'],
@@ -90,6 +102,7 @@ const MAP = [
   ['/usagi', 'usagi_carrot_v2.html'],
   ['/usagi-carrot', 'usagi_carrot_v2.html'],
 ];
+const BATCH1_HTMLS = new Set(['homerun_kyousou_v1.html','korokoro_pinball_v1.html','parking_game_v1.html','fuwafuwa_koubou_v1.html']);
 
 /* 描画に時間がかかるゲームの個別待ち時間(ms) */
 const WAIT_OVERRIDES = {
@@ -105,6 +118,86 @@ const onlyRoutes = args.filter(a => a.startsWith('/'));
 
 const exists = p => access(p).then(() => true, () => false);
 const outPath = route => path.join(OUT_DIR, `${route.replace(/^\//, '')}.webp`);
+async function clickCenter(page, selector) {
+  const element = await page.$(selector);
+  if (!element) throw new Error(`missing capture control ${selector}`);
+  const box = await element.boundingBox();
+  if (!box || !box.width || !box.height) throw new Error(`hidden capture control ${selector}`);
+  await page.mouse.click(box.x + box.width/2, box.y + box.height/2);
+}
+async function clickText(page, selector, pattern) {
+  const elements = await page.$$(selector);
+  for (const element of elements) {
+    const text = await element.evaluate(node => (node.innerText || node.textContent || '').trim());
+    const box = await element.boundingBox();
+    if (pattern.test(text) && box?.width && box?.height) {
+      await page.mouse.click(box.x + box.width/2, box.y + box.height/2);
+      return;
+    }
+  }
+  throw new Error(`no visible capture control ${selector} matching ${pattern}`);
+}
+async function prepareBatch1Capture(page, html) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  if (html === 'homerun_kyousou_v1.html') {
+    const canvas=await page.$('#game'),box=await canvas.boundingBox();
+    for(let i=0;i<4;i++){await page.mouse.click(box.x+box.width/2,box.y+box.height*.78);await wait(800);}
+    await page.mouse.click(box.x+box.width/2,box.y+box.height*.93);await wait(850);
+    await page.mouse.click(box.x+box.width/2,box.y+box.height*.23);await wait(1500);
+  } else if (html === 'korokoro_pinball_v1.html') {
+    await clickCenter(page, '#title');
+    await page.waitForSelector('#cards .card', { visible:true, timeout:5000 });
+    await clickCenter(page, '#cards .card');
+    await page.waitForFunction(() => document.querySelector('#game')?.classList.contains('on'), { timeout:5000 });
+    const stage=await page.$('#stage'),box=await stage.boundingBox();
+    await page.mouse.click(box.x+box.width*.85,box.y+box.height*.8);await wait(900);
+  } else if (html === 'parking_game_v1.html') {
+    await clickCenter(page, '#btnStart');
+    await page.waitForSelector('[aria-label^="ステージ1 "]', { visible:true, timeout:5000 });
+    await clickCenter(page, '[aria-label^="ステージ1 "]');
+    await page.waitForFunction(() => document.querySelector('#hStage')?.textContent.includes('ステージ 1'), { timeout:5000 });
+    await page.waitForFunction(() => document.querySelector('#banner')?.classList.contains('hidden'), { timeout:8000 });
+    const forward = await page.$('#bF');
+    const box = await forward.boundingBox();
+    await page.mouse.move(box.x + box.width/2, box.y + box.height/2);
+    await page.mouse.down(); await wait(260); await page.mouse.up();
+  } else if (html === 'fuwafuwa_koubou_v1.html') {
+    await clickCenter(page, '#startBtn');
+    await clickText(page, '.shop-card', /ケーキ/);
+    await clickText(page, '.lv', /かんたん/);
+    await clickCenter(page, '#openBtn');
+    await page.waitForFunction(() => document.querySelector('.st.now')?.textContent.includes('まぜる'), { timeout:6000 });
+    for (let i=0;i<10;i++) await clickText(page, '#panel .big', /ぐるぐる/);
+    await page.waitForSelector('.shapes .opt', { visible:true, timeout:5000 });
+    const shape = await page.evaluate(() => {
+      const order = document.querySelector('#ocard .oi svg')?.outerHTML;
+      return [...document.querySelectorAll('.shapes .opt')].find(node => node.querySelector('svg')?.outerHTML === order)?.dataset.id;
+    });
+    if (!shape) throw new Error('order shape could not be matched for thumbnail');
+    await clickCenter(page, `.shapes .opt[data-id="${shape}"]`);
+    await page.waitForSelector('#takeBtn', { visible:true, timeout:6000 });
+    let baked = false;
+    for (let i=0;i<240;i++) {
+      const zone = await page.evaluate(() => {
+        const n=document.querySelector('#needle'), z=document.querySelector('#zone');
+        if(!n||!z)return null;
+        const p=parseFloat(n.style.left)/100,l=parseFloat(z.style.left)/100,w=parseFloat(z.style.width)/100;
+        return {p,l,w};
+      });
+      if(zone && zone.p>=zone.l && zone.p<=zone.l+zone.w){await clickCenter(page,'#takeBtn');baked=true;break;}
+      await wait(40);
+    }
+    if(!baked)throw new Error('bake target was not reached for thumbnail');
+    await page.waitForSelector('.coats .coat', { visible:true, timeout:5000 });
+    await wait(250);
+    await clickCenter(page, '.coats .coat');
+    await clickCenter(page, '.tops .top');
+    const svg = await page.$('#stageIn svg.main');
+    const box = await svg.boundingBox();
+    await page.mouse.click(box.x + box.width/2, box.y + box.height/2);
+    await wait(350);
+  }
+}
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
@@ -117,10 +210,12 @@ async function main() {
     byHtml.get(html).push(route);
   }
 
-  const browser = await puppeteer.launch({
+  const launchOptions = {
     headless: 'new',
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--mute-audio'],
-  });
+  };
+  if (process.env.CHROME_PATH) launchOptions.executablePath = process.env.CHROME_PATH;
+  const browser = await puppeteer.launch(launchOptions);
 
   let done = 0, skipped = 0, failed = 0;
   try {
@@ -145,6 +240,7 @@ async function main() {
           await page.waitForFunction(() => document.querySelector('#title')?.classList.contains('hidden'), { timeout: 5000 });
           await new Promise(r => setTimeout(r, 900));
         }
+        if (BATCH1_HTMLS.has(html)) await prepareBatch1Capture(page, html);
 
         // ゲームのタイトル/セレクト画面はDOMで組まれ <canvas> は display:none の
         // パネル内に隠れていることが多い。canvasを直接撮ると失敗するか真っ白になるため、
@@ -161,7 +257,7 @@ async function main() {
           const stats = await sharp(png).stats();
           stdev = Math.max(...stats.channels.map(c => c.stdev));
           webp = await sharp(png)
-            .resize({ width: html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
+            .resize({ width: BATCH1_HTMLS.has(html) || html === 'bowling_v1.html' ? VIEWPORT.width : THUMB_WIDTH, withoutEnlargement: true })
             .webp({ quality: WEBP_QUALITY })
             .toBuffer();
 
@@ -188,6 +284,7 @@ async function main() {
     }
   } finally {
     await browser.close();
+    if (localServer) await localServer.close();
   }
   console.log(`\n完了: ${done}件生成 / ${skipped}件スキップ / ${failed}件失敗`);
   console.log(`出力: ${OUT_DIR}/<route>.webp — TopPageは未配置分を自動でSVGアイコンにフォールバックします`);
