@@ -17,6 +17,13 @@
     font-family:'DotGothic16',sans-serif; user-select:none; -webkit-user-select:none; touch-action:none; }
   #wrap{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
     background:radial-gradient(circle at 50% 25%, #16265a, #060a1c); }
+  #board{ position:relative; flex:none; }
+  #menu{ position:absolute; inset:0; pointer-events:none; }
+  #menu button{ position:absolute; transform:translateY(-50%); min-height:44px;
+    border:0; border-radius:12px; background:transparent;
+    pointer-events:auto; touch-action:manipulation; cursor:pointer; }
+  #menu button:focus-visible, #cv:focus-visible{
+    outline:3px solid #fff; box-shadow:0 0 0 6px #18234a; outline-offset:-3px; }
   canvas{ display:block; touch-action:none; box-shadow:0 0 0 3px #ffffff22,0 12px 50px #000a; border-radius:8px; }
   .ui-btn{ position:fixed; z-index:9999; width:46px; height:46px; border:none; border-radius:13px;
     font-size:23px; cursor:pointer; touch-action:manipulation; background:linear-gradient(#fff,#e8ecff);
@@ -41,7 +48,13 @@
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="wrap"><div id="board">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <div id="menu" role="group" aria-label="まほうほうきGP">
+    <button type="button" id="menuStart" aria-label="スタート"></button>
+    <div id="menuSelect" role="group" aria-label="キャラクターと むずかしさ" hidden></div>
+  </div>
+</div></div>
 <button id="bgmBtn" class="ui-btn" aria-label="BGM">🔊</button>
 <div id="rot"><span class="ic">📱</span><span>よこむきにすると大きく遊べるよ</span></div>
 <div id="err"></div>
@@ -202,10 +215,58 @@ try{
   const selBoxes=[[38,150,168,190],[224,150,168,190],[410,150,168,190],[596,150,168,190]];
   const diffBoxes={easy:[200,392,180,60], hard:[420,392,180,60]};
   const endBoxes={retry:[200,320,180,62], title:[420,320,180,62]};
+  const menu=document.getElementById('menu'), menuStart=document.getElementById('menuStart');
+  const menuSelect=document.getElementById('menuSelect');
+  function placeMenuButton(button,box){
+    button.style.left=(box[0]*100/LW)+'%'; button.style.width=(box[2]*100/LW)+'%';
+    button.style.top=((box[1]+box[3]/2)*100/LH)+'%'; button.style.height=(box[3]*100/LH)+'%';
+  }
+  function addMenuButton(label,box){
+    const button=document.createElement('button');
+    button.type='button'; button.setAttribute('aria-label',label);
+    placeMenuButton(button,box); menuSelect.append(button); return button;
+  }
+  let menuState;
+  function showMenuState(){
+    if(menuState===state) return;
+    menuState=state;
+    menu.hidden=state!=='title' && state!=='select';
+    menuStart.hidden=state!=='title'; menuSelect.hidden=state!=='select';
+    if(state==='play'){
+      cv.tabIndex=0; cv.removeAttribute('aria-hidden');
+      cv.setAttribute('aria-label','ほうきの そうじゅう。ひだりと みぎの やじるしキーで うごく');
+    }else{
+      cv.removeAttribute('tabindex'); cv.removeAttribute('aria-label');
+      cv.setAttribute('aria-hidden','true');
+    }
+  }
+  function updateCharacterChoice(){
+    characterButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===charIdx)));
+  }
+  function selectCharacter(i){ initAudio(); charIdx=i; updateCharacterChoice(); sfx.sel(); }
+  function openSelection(focus){
+    if(state!=='title') return;
+    initAudio(); state='select'; sfx.sel(); showMenuState();
+    if(focus) characterButtons[charIdx].focus({preventScroll:true});
+  }
+  const characterButtons=CHARS.map((ch,i)=>{
+    const button=addMenuButton(ch.name+'、'+ch.desc,selBoxes[i]);
+    button.addEventListener('click',()=>{ if(state==='select') selectCharacter(i); });
+    return button;
+  });
+  updateCharacterChoice();
+  [['easy','かんたん'],['hard','チャレンジ']].forEach(([level,label])=>{
+    addMenuButton(label,diffBoxes[level]).addEventListener('click',()=>{
+      if(state!=='select') return;
+      startGame(level); showMenuState(); cv.focus({preventScroll:true});
+    });
+  });
+  placeMenuButton(menuStart,[205,342,390,60]);
+  menuStart.addEventListener('click',()=>openSelection(true));
   function down(e){ initAudio(); const t=e.touches?e.touches[0]:e; const X=lx(t.clientX), Y=ly(t.clientY);
-    if(state==='title'){ state='select'; sfx.sel(); e.preventDefault(); return; }
+    if(state==='title'){ openSelection(false); e.preventDefault(); return; }
     if(state==='select'){
-      for(let i=0;i<4;i++) if(inBox(X,Y,selBoxes[i])){ charIdx=i; sfx.sel(); }
+      for(let i=0;i<4;i++) if(inBox(X,Y,selBoxes[i])) selectCharacter(i);
       if(inBox(X,Y,diffBoxes.easy)) startGame('easy');
       else if(inBox(X,Y,diffBoxes.hard)) startGame('hard');
       e.preventDefault(); return; }
@@ -224,6 +285,7 @@ try{
   cv.addEventListener('touchstart',down,{passive:false}); cv.addEventListener('touchmove',move,{passive:false}); cv.addEventListener('touchend',up);
   window.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft')keyL=true; if(e.key==='ArrowRight')keyR=true; });
   window.addEventListener('keyup',e=>{ if(e.key==='ArrowLeft')keyL=false; if(e.key==='ArrowRight')keyR=false; });
+  window.addEventListener('blur',()=>{ keyL=false; keyR=false; });
 
   /* ============ UPDATE ============ */
   let turnIn=0;
@@ -545,7 +607,7 @@ try{
   /* ============ LOOP ============ */
   let last=0, errShown=false;
   function loop(ts){ try{
-    const dt=Math.min(0.033,(ts-last)/1000||0); last=ts; tAnim+=dt;
+    const dt=Math.min(0.033,(ts-last)/1000||0); last=ts; tAnim+=dt; showMenuState();
     if(state==='title'){ drawTitle(); }
     else if(state==='select'){ drawSelect(); }
     else if(state==='final'){ drawFinal(); }
