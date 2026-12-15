@@ -1628,6 +1628,19 @@ const GAME_SVGS = {
   g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
   g_homerun_kyousou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#b9e8ff"/><path d="M0 68h100v17H0z" fill="#62b76e"/><circle cx="76" cy="20" r="13" fill="#fff" stroke="#f05d78" strokeWidth="2"/><path d="M67 12q10 5 18 16M85 12Q75 17 67 27" fill="none" stroke="#f05d78" strokeWidth="2"/><path d="M25 61 47 34l16 27" fill="#c27b45"/><circle cx="52" cy="29" r="9" fill="#ffd7bf"/><path d="M42 30q10-15 20 0" fill="#574463"/><path d="M29 42 17 18" stroke="#935b32" strokeWidth="5" strokeLinecap="round"/></svg>),
   g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
+  g_grandma_town: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
+      <path d="M8 69h84v8H8z" fill="#B6A7D8"/>
+      <path d="m15 42 21-19 21 19v27H15z" fill="#F5BC7A" stroke="#8A6078" strokeWidth="2"/>
+      <path d="M11 43 36 20l25 23" fill="none" stroke="#A65C70" strokeWidth="5" strokeLinejoin="round"/>
+      <rect x="31" y="48" width="12" height="21" rx="5" fill="#9D78BF"/>
+      <circle cx="37" cy="42" r="8" fill="#FFD9B8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M29 40q8-12 16 0" fill="#F5F1E8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M68 55h20v11H68z" fill="#75B8DF"/><circle cx="73" cy="68" r="3" fill="#42435B"/><circle cx="83" cy="68" r="3" fill="#42435B"/>
+      <path d="M67 55l5-7h9l5 7" fill="#C7ECFF" stroke="#4A7695" strokeWidth="1.5"/>
+    </svg>
+  ),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1850,6 +1863,12 @@ const GAMES = [
     zh:{ name:'滚滚弹珠台', desc:'弹起小球，收集闪亮星星！' },
     ko:{ name:'데굴데굴 핀볼', desc:'공을 튕겨서 반짝이는 별을 모아요!' },
     es:{ name:'Pinball Korokoro', desc:'¡Lanza la bola y recoge estrellas!' } },
+  { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
+    ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
+    en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
+    zh:{ name:'奶奶的城市漫步', desc:'探索街道、帮助邻居，还能乘坐交通工具！' },
+    ko:{ name:'할머니의 동네 산책', desc:'동네를 탐험하고 이웃을 도우며 탈것도 타요!' },
+    es:{ name:'Paseo con la abuela', desc:'¡Explora el pueblo, ayuda al vecindario y viaja en vehículos!' } },
 ];
 
 /* ════════════════════════════════════════════════════
