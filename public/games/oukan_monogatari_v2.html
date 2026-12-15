@@ -78,7 +78,9 @@ canvas#scene{display:block;position:absolute;inset:0;width:100%;height:100%;z-in
 .ctab.lock{opacity:.45;}
 #node-wrap{position:relative;width:min(420px,96vw);margin-top:12px;}
 #node-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-.node{position:absolute;width:70px;margin-left:-35px;text-align:center;cursor:pointer;}
+.node{position:absolute;width:70px;margin-left:-35px;text-align:center;cursor:pointer;
+  border:0;padding:0;background:none;color:inherit;font:inherit;}
+.node:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:12px;}
 .node .nb{width:56px;height:56px;margin:0 auto;border-radius:50%;background:rgba(255,255,255,.94);
   box-shadow:0 4px 0 rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;position:relative;
   transition:transform .12s;}
@@ -88,9 +90,9 @@ canvas#scene{display:block;position:absolute;inset:0;width:100%;height:100%;z-in
 .node.boss .nb{width:66px;height:66px;background:linear-gradient(#FFE9A8,#FFC96B);box-shadow:0 4px 0 #D9A03C;}
 .node canvas{width:44px;height:44px;}
 .node.boss canvas{width:54px;height:54px;}
-.node .nn{font-size:10.5px;font-weight:900;margin-top:3px;color:var(--ink);
+.node .nn{display:block;font-size:10.5px;font-weight:900;margin-top:3px;color:var(--ink);
   text-shadow:0 1px 0 rgba(255,255,255,.9);}
-.node .ns{font-size:11px;letter-spacing:1px;color:var(--gold);height:12px;line-height:12px;}
+.node .ns{display:block;font-size:11px;letter-spacing:1px;color:var(--gold);height:12px;line-height:12px;}
 .node .lockicon{position:absolute;font-size:20px;}
 #map-bottom{width:min(420px,96vw);display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
 
@@ -1583,17 +1585,20 @@ function buildMap(){
     const pos = NODE_POS[i];
     const unlocked = nodeUnlocked(mapCh, i);
     const st = nodeStars(mapCh, i);
-    const el = document.createElement("div");
+    const el = document.createElement("button");
+    el.type = "button";
+    el.setAttribute("aria-label", nd.label + (unlocked ? (st ? "、ほし " + st + "こ" : "") : "、まだ あそべない"));
     el.className = "node" + (nd.boss ? " boss" : "") + (unlocked ? "" : " locked");
     el.style.left = pos.x + "%";
     el.style.top = pos.y + "%";
     el.style.transform = "translateY(-50%)";
-    el.innerHTML = '<div class="nb">' + (unlocked ? '<canvas></canvas>' : '<span class="lockicon">🔒</span>') + '</div>' +
-                   '<div class="nn">' + nd.label + '</div>' +
-                   '<div class="ns">' + (st ? "★".repeat(st) : "") + '</div>';
+    el.innerHTML = '<span class="nb" aria-hidden="true">' + (unlocked ? '<canvas></canvas>' : '<span class="lockicon">🔒</span>') + '</span>' +
+                   '<span class="nn" aria-hidden="true">' + nd.label + '</span>' +
+                   '<span class="ns" aria-hidden="true">' + (st ? "★".repeat(st) : "") + '</span>';
     el.addEventListener("click", ()=>{
       if (!unlocked){ speechToast("まえの こと なかよくなろう！"); return; }
       startBattle(mapCh, i);
+      if (CURRENT === "battle") document.querySelector(".cmd:not(:disabled)")?.focus();
     });
     wrap.appendChild(el);
     if (unlocked) paintAnimal(el.querySelector("canvas"), animalSpec(nd.id), { expr:"normal" });
