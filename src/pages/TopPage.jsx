@@ -1627,6 +1627,7 @@ const GAME_SVGS = {
   ),
   g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
   g_homerun_kyousou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#b9e8ff"/><path d="M0 68h100v17H0z" fill="#62b76e"/><circle cx="76" cy="20" r="13" fill="#fff" stroke="#f05d78" strokeWidth="2"/><path d="M67 12q10 5 18 16M85 12Q75 17 67 27" fill="none" stroke="#f05d78" strokeWidth="2"/><path d="M25 61 47 34l16 27" fill="#c27b45"/><circle cx="52" cy="29" r="9" fill="#ffd7bf"/><path d="M42 30q10-15 20 0" fill="#574463"/><path d="M29 42 17 18" stroke="#935b32" strokeWidth="5" strokeLinecap="round"/></svg>),
+  g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1843,6 +1844,12 @@ const GAMES = [
     zh:{ name:'全垒打大赛', desc:'看准时机挥棒，把球打出去！' },
     ko:{ name:'홈런 대결', desc:'타이밍을 맞춰 공을 날려요!' },
     es:{ name:'Carrera de Jonrones', desc:'¡Calcula el golpe y lanza la pelota!' } },
+  { id:'g_korokoro_pinball', route:'/korokoro-pinball', icon:'🎯', num:36, color:'#7654cc', stars:5, isNew:true, category:'アクション',
+    ja:{ name:'ころころピンボール', desc:'ボールを はじいて ほしを あつめよう！' },
+    en:{ name:'Korokoro Pinball', desc:'Flip the ball and collect shining stars!' },
+    zh:{ name:'滚滚弹珠台', desc:'弹起小球，收集闪亮星星！' },
+    ko:{ name:'데굴데굴 핀볼', desc:'공을 튕겨서 반짝이는 별을 모아요!' },
+    es:{ name:'Pinball Korokoro', desc:'¡Lanza la bola y recoge estrellas!' } },
 ];
 
 /* ════════════════════════════════════════════════════
