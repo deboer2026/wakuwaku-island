@@ -1625,6 +1625,7 @@ const GAME_SVGS = {
       <path d="M82 15l1.7 3.4 3.8.6-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.6z" fill="#FF9FC0"/>
     </svg>
   ),
+  g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
   g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
@@ -1830,6 +1831,12 @@ const GAMES = [
     zh:{ name:'投篮砰！', desc:'滑动投篮，\n瞄准篮筐得分！' },
     ko:{ name:'슛으로 쾅!', desc:'슛을 쏘아\n골대를 노려요!' },
     es:{ name:'¡Tiro Boom!', desc:'Desliza para lanzar\ny encesta en el aro!' } },
+  { id:'g_fuwafuwa_koubou', route:'/fuwafuwa-koubou', icon:'🧁', num:37, color:'#e57ca6', stars:5, isNew:true, category:'そうぞう',
+    ja:{ name:'ふわふわこうぼう', desc:'パンと ケーキを かわいく つくろう！' },
+    en:{ name:'Fluffy Bakery', desc:'Make lovely cakes and breads!' },
+    zh:{ name:'软绵绵烘焙坊', desc:'制作可爱的蛋糕和面包！' },
+    ko:{ name:'폭신폭신 공방', desc:'귀여운 케이크와 빵을 만들어요!' },
+    es:{ name:'Panadería Esponjosa', desc:'¡Prepara pasteles y panes adorables!' } },
   { id:'g_korokoro_pinball', route:'/korokoro-pinball', icon:'🎯', num:36, color:'#7654cc', stars:5, isNew:true, category:'アクション',
     ja:{ name:'ころころピンボール', desc:'ボールを はじいて ほしを あつめよう！' },
     en:{ name:'Korokoro Pinball', desc:'Flip the ball and collect shining stars!' },
