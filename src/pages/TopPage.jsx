@@ -1625,6 +1625,7 @@ const GAME_SVGS = {
       <path d="M82 15l1.7 3.4 3.8.6-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.6z" fill="#FF9FC0"/>
     </svg>
   ),
+  g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1829,6 +1830,12 @@ const GAMES = [
     zh:{ name:'投篮砰！', desc:'滑动投篮，\n瞄准篮筐得分！' },
     ko:{ name:'슛으로 쾅!', desc:'슛을 쏘아\n골대를 노려요!' },
     es:{ name:'¡Tiro Boom!', desc:'Desliza para lanzar\ny encesta en el aro!' } },
+  { id:'g_korokoro_pinball', route:'/korokoro-pinball', icon:'🎯', num:36, color:'#7654cc', stars:5, isNew:true, category:'アクション',
+    ja:{ name:'ころころピンボール', desc:'ボールを はじいて ほしを あつめよう！' },
+    en:{ name:'Korokoro Pinball', desc:'Flip the ball and collect shining stars!' },
+    zh:{ name:'滚滚弹珠台', desc:'弹起小球，收集闪亮星星！' },
+    ko:{ name:'데굴데굴 핀볼', desc:'공을 튕겨서 반짝이는 별을 모아요!' },
+    es:{ name:'Pinball Korokoro', desc:'¡Lanza la bola y recoge estrellas!' } },
 ];
 
 /* ════════════════════════════════════════════════════
