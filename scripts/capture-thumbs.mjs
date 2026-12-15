@@ -60,6 +60,7 @@ const MAP = [
   ['/pitatto-poppo', 'pitatto_poppo_v1.html'],
   ['/reji', 'wakuwaku_reji_v1.html'],
   ['/bowling', 'bowling_v1.html'],
+  ['/kouen-asobo', 'kouen_asobo_v1.html'],
   ['/kudamono', 'kudamono_v2.html'],
   ['/kudamono-catch', 'kudamono_v2.html'],
   ['/kyoshitsu', 'sora_kyoshitsu_v1.html'],

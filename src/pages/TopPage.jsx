@@ -1641,6 +1641,18 @@ const GAME_SVGS = {
       <path d="m15 21 2 4 5 .7-3.5 3.4.8 5-4.3-2.3-4.4 2.3.9-5L9 25.7l5-.7z" fill="#FFD75E"/>
     </svg>
   ),
+  g_kouen_asobo: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#DDF5FF"/>
+      <path d="M0 60h100v25H0z" fill="#8FD477"/>
+      <path d="M24 18h7v43h-7zM68 18h7v43h-7z" fill="#F08B51"/>
+      <path d="M26 22 67 22 51 43H28z" fill="#FFC957" stroke="#A65D3E" strokeWidth="2"/>
+      <path d="M32 43h18v19H32z" fill="#F8FBFF" stroke="#7398B4" strokeWidth="2"/>
+      <path d="M63 20v34M78 20v34M63 23h15" stroke="#7D62B0" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="70.5" cy="58" r="6" fill="#F06A84"/>
+      <path d="M13 19q7-9 14 0M82 13q5-6 10 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
+    </svg>
+  ),
 };
 
 /* ════════════════════════════════════════════════════
@@ -1794,6 +1806,12 @@ const GAMES = [
     zh:{ name:'滚滚保龄球', desc:'用动物球击倒保龄球瓶！' },
     ko:{ name:'데굴데굴 볼링', desc:'동물 공을 굴려 핀을 쓰러뜨려요!' },
     es:{ name:'Boliche Korokoro', desc:'¡Rueda una bola animal y derriba los bolos!' } },
+  { id:'g_kouen_asobo', route:'/kouen-asobo', icon:'🛝', num:41, color:'#46AFC9', stars:5, isNew:true, category:'アクション',
+    ja:{ name:'こうえんで あそぼう！', desc:'10この あそびに ちょうせん！\nシールを あつめよう！' },
+    en:{ name:'Let’s Play at the Park!', desc:'Explore the park, try 10 activities and collect stickers!' },
+    zh:{ name:'公园里玩耍！', desc:'探索公园，挑战10种游戏并收集贴纸！' },
+    ko:{ name:'공원에서 놀자!', desc:'공원을 탐험하고 10가지 놀이와 스티커에 도전해요!' },
+    es:{ name:'¡Vamos al parque!', desc:'¡Explora el parque, juega a 10 actividades y reúne pegatinas!' } },
 ];
 
 /* ════════════════════════════════════════════════════
