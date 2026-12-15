@@ -1628,6 +1628,20 @@ const GAME_SVGS = {
   g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
   g_homerun_kyousou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#b9e8ff"/><path d="M0 68h100v17H0z" fill="#62b76e"/><circle cx="76" cy="20" r="13" fill="#fff" stroke="#f05d78" strokeWidth="2"/><path d="M67 12q10 5 18 16M85 12Q75 17 67 27" fill="none" stroke="#f05d78" strokeWidth="2"/><path d="M25 61 47 34l16 27" fill="#c27b45"/><circle cx="52" cy="29" r="9" fill="#ffd7bf"/><path d="M42 30q10-15 20 0" fill="#574463"/><path d="M29 42 17 18" stroke="#935b32" strokeWidth="5" strokeLinecap="round"/></svg>),
   g_korokoro_pinball: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#d9d0ff"/><path d="M22 8h56l10 66H12z" fill="#513ca6" stroke="#32216e" strokeWidth="3"/><circle cx="50" cy="23" r="9" fill="#ffe47e"/><path d="M27 48q12-17 23 0t23 0" fill="none" stroke="#ff84bf" strokeWidth="5"/><circle cx="37" cy="61" r="6" fill="#8ee8ff"/><circle cx="63" cy="61" r="6" fill="#8ee8ff"/><circle cx="50" cy="42" r="7" fill="#fff" stroke="#ffb83f" strokeWidth="3"/></svg>),
+  g_nakayoshi_zoo: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#E2F6E8"/>
+      <path d="M12 68h76v9H12z" fill="#7BCB81"/>
+      <circle cx="50" cy="43" r="24" fill="#AFA7D9"/>
+      <ellipse cx="26" cy="46" rx="10" ry="13" fill="#AFA7D9"/>
+      <ellipse cx="74" cy="46" rx="10" ry="13" fill="#AFA7D9"/>
+      <circle cx="42" cy="39" r="2.7" fill="#312E47"/><circle cx="58" cy="39" r="2.7" fill="#312E47"/>
+      <ellipse cx="50" cy="50" rx="11" ry="8" fill="#D5D0EB"/>
+      <path d="M47 52q3 3 6 0" fill="none" stroke="#554B77" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M14 22q9-9 18 0M68 22q9-9 18 0" fill="none" stroke="#64B96E" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="18" cy="33" r="4" fill="#FFCC63"/><circle cx="83" cy="35" r="4" fill="#FF9DB3"/>
+    </svg>
+  ),
   g_grandma_town: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
@@ -1863,6 +1877,12 @@ const GAMES = [
     zh:{ name:'滚滚弹珠台', desc:'弹起小球，收集闪亮星星！' },
     ko:{ name:'데굴데굴 핀볼', desc:'공을 튕겨서 반짝이는 별을 모아요!' },
     es:{ name:'Pinball Korokoro', desc:'¡Lanza la bola y recoge estrellas!' } },
+  { id:'g_nakayoshi_zoo', route:'/nakayoshi-zoo', icon:'🐘', num:40, color:'#65B77B', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'なかよし どうぶつえん', desc:'ごはん・おそうじ・おていれで\nどうぶつのおせわをしよう！' },
+    en:{ name:'Friendly Zoo', desc:'Feed, clean and care for animals, then try their quiz!' },
+    zh:{ name:'友好动物园', desc:'喂食、打扫、照顾动物，再来回答小测验！' },
+    ko:{ name:'사이좋은 동물원', desc:'먹이를 주고 청소와 돌봄을 한 뒤 퀴즈에 도전해요!' },
+    es:{ name:'Zoo de amigos', desc:'¡Dales de comer, limpia y cuida a los animales!' } },
   { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
     ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
     en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
