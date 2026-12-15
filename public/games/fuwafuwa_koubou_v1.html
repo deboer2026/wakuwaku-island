@@ -294,9 +294,9 @@ button:focus-visible{outline:4px solid #ffb703;outline-offset:2px}
     </div>
   </section>
 
-  <div class="overlay" id="confirm" role="dialog" aria-modal="true">
+  <div class="overlay" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="mini-card">
-      <p>おみせを しめる？</p>
+      <p id="confirmTitle">おみせを しめる？</p>
       <div class="row"><button class="big go" id="cNo">つづける</button><button class="big sub" id="cYes">しめる</button></div>
     </div>
   </div>
@@ -998,11 +998,20 @@ function finishRound(){
 }
 $('againBtn').addEventListener('click',function(){if(isPaused())return;sfx.pop();startRound();});
 $('toSelBtn').addEventListener('click',function(){if(isPaused())return;clearLater();resultCountToken++;S.gid++;sfx.tap();renderSelect();show('select');});
-$('homeBtn').addEventListener('click',function(){if(isPaused())return;sfx.tap();setPauseReason('confirm',true);confirmOpen=true;endMix();$('confirm').classList.add('show');});
-$('cNo').addEventListener('click',function(){sfx.tap();confirmOpen=false;$('confirm').classList.remove('show');setPauseReason('confirm',false);});
+function closeConfirm(){
+  confirmOpen=false;$('confirm').classList.remove('show');$('game').inert=false;setPauseReason('confirm',false);
+}
+function cancelConfirm(){sfx.tap();closeConfirm();$('homeBtn').focus({preventScroll:true});}
+$('homeBtn').addEventListener('click',function(){if(isPaused())return;sfx.tap();setPauseReason('confirm',true);confirmOpen=true;endMix();$('confirm').classList.add('show');$('game').inert=true;$('cNo').focus({preventScroll:true});});
+$('confirm').addEventListener('keydown',function(e){
+  if(!confirmOpen)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelConfirm();}
+  else if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('cNo')?$('cYes'):$('cNo')).focus({preventScroll:true});}
+});
+$('cNo').addEventListener('click',cancelConfirm);
 $('cYes').addEventListener('click',function(){
-  clearLater();resultCountToken++;S.gid++;S.step='';S.busy=true;if(S.bake)S.bake.run=false;confirmOpen=false;$('confirm').classList.remove('show');setPauseReason('confirm',false);hush();
-  sfx.tap();renderSelect();show('select');
+  clearLater();resultCountToken++;S.gid++;S.step='';S.busy=true;if(S.bake)S.bake.run=false;closeConfirm();hush();
+  sfx.tap();renderSelect();show('select');$('select').querySelector('#shops button')?.focus({preventScroll:true});
 });
 setMuted(muted);
 
