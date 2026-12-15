@@ -466,13 +466,22 @@ function ballAt(b, p) {
   b.x = x; b.y = y; b.z = z;
 }
 function judgeWin() { return G.ball.def.win * (.82 + G.char.meet * .06) * (G.missStreak >= 2 ? 1.3 : 1) * (G.practice ? 1.1 : 1) * (STAGES[G.stage].balloons ? 1.15 : 1); }
+const HR_WINDOW_MS = 140;
+function swingCue(phase, err, windowMs, swung, paused) {
+  if (swung || paused) return '';
+  if (phase === 'announce') return 'まってね';
+  if (phase !== 'pitch') return '';
+  if (err < -windowMs) return 'まってね';
+  if (err <= windowMs) return 'いま！';
+  return '';
+}
 function onTap() {
   if (G.mode !== 'play' || G.paused || G.swung || G.phase !== 'pitch') return;
   const tg = gt + clamp(performance.now() - last, 0, 50);
   G.swung = true; G.swingStart = gt; SFX.whoosh();
   const err = (tg - G.phaseStart) - G.ball.dur, w = judgeWin(), a = Math.abs(err);
   let kind = null;
-  if (a <= 65 * w) kind = 'super'; else if (a <= 140 * w) kind = 'hr'; else if (a <= 235 * w) kind = 'hit'; else if (a <= 340 * w) kind = 'foul';
+  if (a <= 65 * w) kind = 'super'; else if (a <= HR_WINDOW_MS * w) kind = 'hr'; else if (a <= 235 * w) kind = 'hit'; else if (a <= 340 * w) kind = 'foul';
   G.meter = { err, t0: gt, w };
   if (kind) contact(kind, err); else G.whiffErr = err;
 }
@@ -593,7 +602,7 @@ function onMiss() {
   G.ball.gone = true; G.combo = 0; G.fever = false; G.lastRes = 'miss'; missed();
   SFX.mitt(); G.catchT = gt;
   let msg = 'からぶり～！', sub;
-  if (!G.swung) { msg = 'みのがし！'; sub = 'わっかが かさなったら タップしてね'; }
+  if (!G.swung) { msg = 'みのがし！'; sub = 'わっかの「いま！」で うとう'; }
   else if (G.whiffErr != null && G.whiffErr < 0) sub = 'はやすぎ！ もうすこし まってね';
   else sub = 'もうすこし はやく タップ！';
   later(120, () => SFX.miss());
@@ -1121,7 +1130,7 @@ function drawTarget() {
   if (G.phase === 'pitch') {
     const p = el / G.ball.dur;
     if (p < 1.08) {
-      const r = base + Math.abs(1 - p) * 140, close = Math.abs(el - G.ball.dur) <= 140 * judgeWin();
+      const r = base + Math.abs(1 - p) * 140, close = Math.abs(el - G.ball.dur) <= HR_WINDOW_MS * judgeWin();
       ctx.strokeStyle = close ? '#3dff8a' : '#ffd23f'; ctx.lineWidth = close ? 8 : 5;
       ctx.shadowColor = close ? '#3dff8a' : 'transparent'; ctx.shadowBlur = close ? 16 : 0;
       circ(c.x, c.y, r); ctx.stroke(); ctx.shadowBlur = 0;
@@ -1130,7 +1139,10 @@ function drawTarget() {
       }
     }
   }
-  if (G.stage === 0 && G.pitchIdx < 2) outlined('ここで うつ！', c.x + 74, c.y - 4, 22, '#fff', '#ff5a5f', 6);
+  if ((G.stage === 0 && G.pitchIdx < 3) || G.practice || G.lastRes === 'miss') {
+    const cue = swingCue(G.phase, el - G.ball.dur, HR_WINDOW_MS * judgeWin(), G.swung, G.paused);
+    if (cue) outlined(cue, c.x + 79, c.y - 28, 22, '#fff', cue === 'いま！' ? '#146c38' : '#2b4a7a', 6);
+  }
   ctx.restore();
 }
 function drawParticles(layer) {
@@ -1407,6 +1419,11 @@ function drawHUD() {
   panel(10, 10, 150, 60, { r: 18, stroke: '#ffc83d', lw: 3 });
   ctx.fillStyle = '#7a6450'; ctx.font = font(13, 800); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('てんすう', 24, 30);
   ctx.fillStyle = '#ff5a5f'; ctx.font = font(30); ctx.fillText(String(Math.round(G.disp)), 24, 61);
+  if (!G.practice) {
+    panel(170, 10, 126, 60, { r: 18, stroke: '#4ea8ff', lw: 3 });
+    outlined('のこり', 183, 26, 13, '#2b4a7a', '', 0, 'left');
+    outlined(`${Math.max(0, 10 - G.pitchIdx)} きゅう`, 183, 50, 23, '#1f4071', '', 0, 'left');
+  }
   if (G.practice) {
     ctx.fillStyle = 'rgba(16,24,60,.7)'; rr(10, 78, 214, 34, 17); ctx.fill();
     outlined(`🎯 れんしゅう  ホームラン ${G.hr}ほん`, 22, 95, 15, '#fff', '', 0, 'left');
@@ -1453,7 +1470,7 @@ function drawHUD() {
   if (G.phase === 'announce' || G.phase === 'pitch') {
     let hint = null;
     if (st.balloons && !G.practice && G.pitchIdx < 4) hint = 'ホームランで ふうせんを わろう！';
-    else if ((G.stage === 0 && G.pitchIdx < 3) || G.lastRes === 'miss') hint = COARSE ? 'わっかが ひかったら タップ！' : 'わっかが ひかったら タップ／スペース！';
+    else if ((G.stage === 0 && G.pitchIdx < 3) || G.practice || G.lastRes === 'miss') hint = COARSE ? '「いま！」で タップ' : '「いま！」で タップ／スペース';
     if (hint) { ctx.save(); ctx.translate(CX, H - 30); const s = 1 + Math.sin(rt * .008) * .05; ctx.scale(s, s); outlined(hint, 0, 0, 22, '#ffffff', '#2b74c7', 7); ctx.restore(); }
   }
   if (G.meter && gt - G.meter.t0 < 1800 && (G.phase === 'after' || G.phase === 'flight')) drawMeter();
