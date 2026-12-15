@@ -204,6 +204,19 @@ function FamilyIcon() {
     </svg>
   );
 }
+function MusicIcon({ off }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M10 17V5l10-2v12M10 8l10-2" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <ellipse cx="7" cy="17.5" rx="3" ry="2.1" fill="currentColor" />
+      <ellipse cx="17" cy="15.5" rx="3" ry="2.1" fill="currentColor" />
+      {off && <>
+        <path d="M4 4l16 16" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M4 4l16 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </>}
+    </svg>
+  );
+}
 function ChevronRightIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
@@ -238,6 +251,9 @@ const T = {
   resume:     { ja: 'つづきから', en: 'Continue', zh: '继续游戏', ko: '이어하기', es: 'Continuar' },
   coinExchange:{ ja: 'コインでこうかん', en: 'Coin exchange', zh: '金币兑换', ko: '코인 교환', es: 'Canjear monedas' },
   dressUp:    { ja: 'きせかえ', en: 'Dress up', zh: '换装', ko: '옷 갈아입기', es: 'Vestir' },
+  topMusic:   { ja: 'トップのおんがく', en: 'Home music', zh: '首页音乐', ko: '홈 음악', es: 'Música de inicio' },
+  musicOn:    { ja: 'オン', en: 'On', zh: '开', ko: '켜짐', es: 'Sí' },
+  musicOff:   { ja: 'オフ', en: 'Off', zh: '关', ko: '꺼짐', es: 'No' },
   forFamily:  { ja: 'おうちの人', en: 'For families', zh: '给家长', ko: '보호자', es: 'Para familias' },
 };
 const tt = (lang, key) => T[key][lang] || T[key].ja;
@@ -245,6 +261,7 @@ const tt = (lang, key) => T[key][lang] || T[key].ja;
 export default function IslandHero({
   lang, coins, resumeGame, onCoinChipClick, onDressUpClick, onFamilyClick,
   onResumeClick, onCtaClick, kisekaeState, onOpenKisekaeChara,
+  bgmMuted, onBgmToggle,
 }) {
   const heroRef = useRef(null);
   const [timeTheme, setTimeTheme] = useState('tod-day');
@@ -505,6 +522,11 @@ export default function IslandHero({
         <div className="hero-topbar-spacer" />
         <button className="hero-icon-btn" onClick={onDressUpClick} aria-label={tt(lang, 'dressUp')}><DressIcon /></button>
         <button className="hero-icon-btn" onClick={onFamilyClick} aria-label={tt(lang, 'forFamily')}><FamilyIcon /></button>
+        <button type="button" className="hero-icon-btn hero-bgm-btn"
+          aria-label={tt(lang, 'topMusic')} aria-pressed={!bgmMuted} onClick={onBgmToggle}>
+          <MusicIcon off={bgmMuted} />
+          <span aria-hidden="true">{tt(lang, bgmMuted ? 'musicOff' : 'musicOn')}</span>
+        </button>
       </div>
 
       {/* つづきから */}
