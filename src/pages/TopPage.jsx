@@ -2209,11 +2209,9 @@ export default function TopPage() {
 
   function handleMuteToggle() {
     toggleBGM();
-    setIsMuted(prev => {
-      const next = !prev;
-      localStorage.setItem('wakuwaku_bgm', next ? 'off' : 'on');
-      return next;
-    });
+    const next = !isMuted;
+    setIsMuted(next);
+    try { localStorage.setItem('wakuwaku_bgm', next ? 'off' : 'on'); } catch { /* Keep this visit's choice when storage is unavailable. */ }
   }
 
   function handleLangChange(next) {
@@ -2322,6 +2320,8 @@ export default function TopPage() {
         onCoinChipClick={() => setShopOpen(true)}
         onDressUpClick={() => openKisekaePanel('princess')}
         onFamilyClick={() => setUtilityOpen(true)}
+        bgmMuted={isMuted}
+        onBgmToggle={handleMuteToggle}
         onResumeClick={(e) => resumeGame && handlePlay(resumeGame, e)}
         onCtaClick={scrollToGames}
       />
