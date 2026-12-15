@@ -164,6 +164,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
         <div class="ribbon">ひとやすみ</div>
         <div class="row">
           <button class="btn" id="btnResume">つづける</button>
+          <button class="btn sub" id="pauseSound" type="button" aria-label="おと" aria-pressed="false">おと</button>
           <button class="btn sub" id="btnQuit">ステージを えらぶ</button>
         </div>
       </div>
@@ -285,7 +286,7 @@ function initAudio(){
   }
   if(AC && AC.state === 'suspended' && !pauseReasons.size && !document.hidden) AC.resume().catch(()=>{});
 }
-function setSound(on){ soundOn = !!on; store.set('sound', soundOn); if(master) master.gain.value = soundOn ? 1 : 0; document.getElementById('menuSound').textContent = soundOn ? '🔊' : '🔇'; if(!soundOn)musicStop();else if(!pauseReasons.size&&!document.hidden)musicStart(S&&S.running?'game':'menu',S&&S.theme); }
+function setSound(on){ soundOn = !!on; store.set('sound', soundOn); if(master) master.gain.value = soundOn ? 1 : 0; const menuSound = document.getElementById('menuSound'), pauseSound = document.getElementById('pauseSound'); menuSound.textContent = soundOn ? '🔊' : '🔇'; pauseSound.textContent = soundOn ? '🔊 おと：オン' : '🔇 おと：オフ'; for(const button of [menuSound,pauseSound]) button.setAttribute('aria-pressed',String(soundOn)); if(!soundOn)musicStop();else if(!pauseReasons.size&&!document.hidden)musicStart(S&&S.running?'game':'menu',S&&S.theme); }
 function osc(f, t, d, type, v, bus, f2){
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -1524,7 +1525,8 @@ $('btnHome').addEventListener('click', () => nav(() => iris(goSelect)));
 $('btnBook').addEventListener('click', () => { SFX.select(); buildBook(); show('book'); });
 $('btnBookClose').addEventListener('click', () => { SFX.select(); show('select'); });
 $('btnResume').addEventListener('click', () => clearPause('manual'));
-$('btnQuit').addEventListener('click', () => nav(() => iris(goSelect)));
+$('pauseSound').addEventListener('click', () => { if(scr('pause')&&pauseReasons.size===1&&pauseReasons.has('manual')&&!document.hidden) setSound(!soundOn); });
+$('btnQuit').addEventListener('click', () => { if(scr('pause')&&pauseReasons.size===1&&pauseReasons.has('manual')&&!document.hidden) goSelect(); });
 setSound(soundOn);
 
 /* ================= input ================= */
@@ -1556,7 +1558,7 @@ const kd = new Map();
 window.addEventListener('keydown', e => {
   if(e.repeat)return;
   if(e.code==='Escape'||e.code==='KeyP'){if(S&&(S.running||scr('result'))){if(pauseReasons.has('manual'))clearPause('manual');else doPause('manual');}return;}
-  if(!S||!S.running||S.paused)return;
+  if(!S||!S.running||S.paused||e.target!==stage)return;
   if(['ArrowLeft','KeyZ'].includes(e.code))kd.set(e.code,'L');
   else if(['ArrowRight','Slash','KeyM'].includes(e.code))kd.set(e.code,'R');
   else if(e.code==='Space'||e.code==='ArrowDown'){tryLaunch();e.preventDefault();return;}
