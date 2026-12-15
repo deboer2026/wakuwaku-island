@@ -53,10 +53,11 @@
   #mapPanel{max-width:400px;}
   .map-title{font-family:"DotGothic16",sans-serif; font-size:20px; margin-bottom:14px; text-shadow:1px 1px 0 var(--gold);}
   .map-road{display:flex; flex-direction:column; gap:10px;}
-  .stage-node{display:flex; align-items:center; gap:12px; background:#fffdf6;
+  .stage-node{display:flex; width:100%; align-items:center; gap:12px; background:#fffdf6;
     border:3px solid var(--ink); border-radius:16px; padding:10px 14px;
     box-shadow:0 4px 0 var(--shadow); cursor:pointer; text-align:left;
     font-family:"M PLUS Rounded 1c"; transition:transform .06s, box-shadow .06s;}
+  .stage-node:focus-visible{outline:3px solid var(--ink); outline-offset:3px;}
   .stage-node:active{transform:translateY(3px); box-shadow:0 1px 0 var(--shadow);}
   .stage-node.locked{opacity:.45; filter:grayscale(.7); pointer-events:none;}
   .node-em{font-size:30px; width:42px; text-align:center;}
@@ -283,15 +284,20 @@ function showLayer(el){ [titleLayer,mapLayer,resultLayer,champLayer].forEach(fun
 /* ---------- stage map ---------- */
 function buildMap(){ var road=$('mapRoad'); road.innerHTML='';
   STAGES.forEach(function(st,i){
-    var node=document.createElement('div');
-    node.className='stage-node'+(i+1>progress.unlocked?' locked':'');
+    var locked=i+1>progress.unlocked;
+    var node=document.createElement('button');
+    node.type='button';
+    node.disabled=locked;
+    node.className='stage-node'+(locked?' locked':'');
     var stars=progress.stars[i], starTxt='';
     for(var k=0;k<3;k++) starTxt+= k<stars?'★':'☆';
-    node.innerHTML='<div class="node-em">'+(i+1>progress.unlocked?'🔒':st.em)+'</div>'+
-      '<div class="node-info"><div class="node-name">ステージ'+(i+1)+'　'+st.name+'</div>'+
-      '<div class="node-desc">'+st.desc+'</div></div>'+
-      '<div class="node-stars">'+starTxt+'</div>';
-    node.addEventListener('click',function(){ startStage(i); });
+    node.setAttribute('aria-label','ステージ'+(i+1)+'、'+st.name+'、'+st.desc+
+      (locked?'、まだ あそべない':'、ほし '+stars+'こ'));
+    node.innerHTML='<span class="node-em" aria-hidden="true">'+(locked?'🔒':st.em)+'</span>'+
+      '<span class="node-info" aria-hidden="true"><span class="node-name" style="display:block">ステージ'+(i+1)+'　'+st.name+'</span>'+
+      '<span class="node-desc" style="display:block">'+st.desc+'</span></span>'+
+      '<span class="node-stars" aria-hidden="true">'+starTxt+'</span>';
+    node.addEventListener('click',function(){ if(state==='map'&&!locked) startStage(i); });
     road.appendChild(node); });
 }
 
@@ -341,7 +347,8 @@ function showChamp(){ var total=0; progress.stars.forEach(function(s){ total+=s;
   for(var i=0;i<40;i++) spawnParticle(Math.random()*W,Math.random()*H*.5,'confetti');
 }
 
-$('startBtn').addEventListener('click',function(){ initAudio(); tone(660,.1,'square',.1); toMap(); });
+$('startBtn').addEventListener('click',function(e){ initAudio(); tone(660,.1,'square',.1); toMap();
+  if(e.detail===0) $('mapRoad').querySelector('button:not(:disabled)')?.focus({preventScroll:true}); });
 $('retryBtn').addEventListener('click',function(){ startStage(stageIdx); });
 $('nextBtn').addEventListener('click',function(){ startStage(Math.min(stageIdx+1,4)); });
 $('toMapBtn').addEventListener('click',toMap);
