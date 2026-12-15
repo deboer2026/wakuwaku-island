@@ -1625,6 +1625,7 @@ const GAME_SVGS = {
       <path d="M82 15l1.7 3.4 3.8.6-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.6z" fill="#FF9FC0"/>
     </svg>
   ),
+  g_fuwafuwa_koubou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#ffe1ed"/><path d="M24 36h52v34H24z" fill="#b87545"/><path d="M29 36q0-23 21-23t21 23" fill="#fff3dc" stroke="#cf93a4" strokeWidth="2"/><path d="M32 35q18-20 36 0" fill="#f7a1c4"/><circle cx="39" cy="31" r="3" fill="#ffdc5e"/><circle cx="51" cy="25" r="3" fill="#8cce89"/><circle cx="61" cy="33" r="3" fill="#8bb8ec"/><path d="M44 52q6 8 12 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round"/></svg>),
   g_homerun_kyousou: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#b9e8ff"/><path d="M0 68h100v17H0z" fill="#62b76e"/><circle cx="76" cy="20" r="13" fill="#fff" stroke="#f05d78" strokeWidth="2"/><path d="M67 12q10 5 18 16M85 12Q75 17 67 27" fill="none" stroke="#f05d78" strokeWidth="2"/><path d="M25 61 47 34l16 27" fill="#c27b45"/><circle cx="52" cy="29" r="9" fill="#ffd7bf"/><path d="M42 30q10-15 20 0" fill="#574463"/><path d="M29 42 17 18" stroke="#935b32" strokeWidth="5" strokeLinecap="round"/></svg>),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
@@ -1830,6 +1831,12 @@ const GAMES = [
     zh:{ name:'投篮砰！', desc:'滑动投篮，\n瞄准篮筐得分！' },
     ko:{ name:'슛으로 쾅!', desc:'슛을 쏘아\n골대를 노려요!' },
     es:{ name:'¡Tiro Boom!', desc:'Desliza para lanzar\ny encesta en el aro!' } },
+  { id:'g_fuwafuwa_koubou', route:'/fuwafuwa-koubou', icon:'🧁', num:37, color:'#e57ca6', stars:5, isNew:true, category:'そうぞう',
+    ja:{ name:'ふわふわこうぼう', desc:'パンと ケーキを かわいく つくろう！' },
+    en:{ name:'Fluffy Bakery', desc:'Make lovely cakes and breads!' },
+    zh:{ name:'软绵绵烘焙坊', desc:'制作可爱的蛋糕和面包！' },
+    ko:{ name:'폭신폭신 공방', desc:'귀여운 케이크와 빵을 만들어요!' },
+    es:{ name:'Panadería Esponjosa', desc:'¡Prepara pasteles y panes adorables!' } },
   { id:'g_homerun_kyousou', route:'/homerun-kyousou', icon:'⚾', num:35, color:'#3da6dc', stars:5, isNew:true, category:'スポーツ',
     ja:{ name:'ドッカーン！ホームランきょうそう', desc:'タイミングを あわせて' },
     en:{ name:'Home Run Dash', desc:'Time your swing and send the ball flying!' },
