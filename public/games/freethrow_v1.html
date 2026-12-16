@@ -571,7 +571,7 @@ function setReducedMotion(next){
   document.querySelectorAll('.starsBig span').forEach((el,index)=>el.classList.toggle('on',index<(resultSnapshot?.stars||0)));
   lastStaticFeedback=S.mode==='play'?`とくてん ${S.score}てん。ボールを うえに スーッ！`:'';
   if(S.mode==='play'&&S.ball?.golden)lastStaticFeedback='ゴールデンボール！ 入ったら5てん！';
-  if(S.mode==='play'&&S.streak>=3)lastStaticFeedback=`ファイヤー！ ${S.streak}れんぞく。つぎから とくてん2ばい！`;
+  if(S.mode==='play'&&S.streak>=3)lastStaticFeedback=fireStreakMessage(`ファイヤー！ ${S.streak}れんぞく。つぎから とくてん2ばい！`);
   updateHUD();
 }
 if(motionQuery){
@@ -622,13 +622,14 @@ function addPopup(text,x,y,o={}){
   const size=Math.min(o.size||fs(0.06), W*0.92/Math.max(1,[...text].length*0.95));
   S.popups.push({text,x,y,vy:o.vy===undefined?-20:o.vy,life:o.life||1.2,max:o.life||1.2,size,fill:o.fill||'#fff',stroke:o.stroke||'#2b2350'});
 }
+function fireStreakMessage(nextText){ return S.shot===TOTAL-1 ? `さいごに ${S.streak}れんぞく！` : nextText; }
 function syncStaticFeedback(){
   const feedback=$('staticFeedback');
   if(!reducedMotion){ feedback.textContent=''; return; }
   const parts=[];
   if(lastStaticFeedback)parts.push(lastStaticFeedback);
   if(S.mode==='play'&&S.ball?.golden&&!lastStaticFeedback.includes('ゴールデン'))parts.push('ゴールデンボール！ 入ったら5てん！');
-  if(S.mode==='play'&&S.streak>=3&&!/2ばい|×2/.test(lastStaticFeedback))parts.push(`ファイヤー！ ${S.streak}れんぞく。つぎから とくてん2ばい！`);
+  if(S.mode==='play'&&S.streak>=3&&!/2ばい|×2|さいごに \d+れんぞく/.test(lastStaticFeedback))parts.push(fireStreakMessage(`ファイヤー！ ${S.streak}れんぞく。つぎから とくてん2ばい！`));
   feedback.textContent=parts.join('　');
 }
 function setStaticFeedback(text){ lastStaticFeedback=text; syncStaticFeedback(); }
@@ -796,14 +797,14 @@ function onGoal(){
   let big = b.golden?'ゴールデン ゴール！': swish?'スパッ！': bank?'バンクシュート！': pick(['ゴール！','ナイス！','やったね！','すごい！','はいった〜！']);
   if(reducedMotion){
     const resultLabel=b.golden?'ゴールデンゴール！':swish?'スパッ！':bank?'バンクシュート！':'ゴール！';
-    const details=[resultLabel,`+${total}てん`,mult>1?'ファイヤー ×2':null,swish&&!b.golden?'スウィッシュボーナス +1':null,`ごうけい ${S.score}てん`,S.streak===3?'つぎから とくてん2ばい！':null].filter(Boolean);
+    const details=[resultLabel,`+${total}てん`,mult>1?'ファイヤー ×2':null,swish&&!b.golden?'スウィッシュボーナス +1':null,`ごうけい ${S.score}てん`,S.streak===3?fireStreakMessage('つぎから とくてん2ばい！'):null].filter(Boolean);
     setStaticFeedback(details.join('　'));
   }else{
     addPopup(big,W/2,H*0.5,{size:fs(b.golden?0.075:0.095),fill:b.golden?'#ffd23f':pick(['#ffd23f','#ff5fa2','#2fd17a','#5aa9ff']),life:1.3,vy:-30});
     addPopup('+'+total+(mult>1?'  ×2':''),hp.x,hp.y-30,{size:fs(0.06),fill:'#fff',life:1.2,vy:-70});
     if(swish && !b.golden) addPopup('ボーナス +1',W/2,H*0.5+fs(0.09),{size:fs(0.04),fill:'#fff',life:1.1,vy:-30});
   }
-  if(S.streak===3){ later(()=>{ if(S.mode==='play'&&S.ball===b){ SFX.fire(); showBanner('ファイヤー！','つぎから とくてん 2ばい！','#ff5a1f'); } },650,{visual:true}); }
+  if(S.streak===3){ later(()=>{ if(S.mode==='play'&&S.ball===b){ SFX.fire(); showBanner('ファイヤー！',fireStreakMessage('つぎから とくてん 2ばい！'),'#ff5a1f'); } },650,{visual:true}); }
   S.endTimer=1.5;
   updateHUD();
 }
