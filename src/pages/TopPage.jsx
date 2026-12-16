@@ -1655,6 +1655,9 @@ const GAME_SVGS = {
       <path d="M12 21l5 6h-4v8h-4v-8H5zM87 18l-5 6h4v8h4v-8h4z" fill="#F7B943"/>
     </svg>
   ),
+  g_doubutsu_toride: (
+    <svg viewBox="0 0 120 70" ><rect x="0" y="0" width="120" height="70" rx="10" fill="#A8DCF0"/><path d="M0 46h120v24H0Z" fill="#8FD78A"/><path d="M30 46 46 46 46 30 38 22 30 30Z" fill="#E8DCC4" stroke="#B5A78C" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 22 38 14 46 16" fill="#F2708A" stroke="#C4425E" stroke-width="1.2" stroke-linejoin="round"/><rect x="60" y="34" width="14" height="12" fill="#F2C88A" stroke="#B9865A" stroke-width="1.4"/><path d="M58 34 67 26 76 34Z" fill="#F2907A" stroke="#C4604E" stroke-width="1.4" stroke-linejoin="round"/><circle cx="88" cy="52" r="6" fill="#fff" stroke="#C9B49A" stroke-width="1.3"/><ellipse cx="85" cy="45" rx="2" ry="4.5" fill="#fff" stroke="#C9B49A" stroke-width="1.2"/><ellipse cx="91" cy="45" rx="2" ry="4.5" fill="#fff" stroke="#C9B49A" stroke-width="1.2"/><circle cx="86" cy="52" r="1" fill="#5a4632"/><circle cx="90" cy="52" r="1" fill="#5a4632"/><circle cx="20" cy="54" r="6" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.3"/><circle cx="16" cy="48" r="3" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.2"/><circle cx="24" cy="48" r="3" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.2"/><circle cx="18" cy="54" r="1" fill="#5a4632"/><circle cx="22" cy="54" r="1" fill="#5a4632"/></svg>
+  ),
   g_grandma_town: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
@@ -1908,6 +1911,12 @@ const GAMES = [
     zh:{ name:'出动！救援队', desc:'在游戏中体验救援角色扮演！' },
     ko:{ name:'출동! 구조대', desc:'게임 속 구조대 역할놀이를 해요!' },
     es:{ name:'¡Equipo de rescate!', desc:'¡Juega a ser parte de un equipo de rescate!' } },
+  { id:'g_doubutsu_toride', route:'/doubutsu-toride', icon:'🏰', num:43, color:'#5BA86B', stars:5, isNew:true, category:'そうぞう',
+    ja:{ name:'どうぶつのとりで 3D', desc:'きのみを あつめて、どうぶつたちと むらを そだてよう！' },
+    en:{ name:'Animal Fortress 3D', desc:'Gather supplies, build your village and defend it with animal friends!' },
+    zh:{ name:'动物堡垒 3D', desc:'收集资源，与动物朋友一起建造和守护村庄！' },
+    ko:{ name:'동물 요새 3D', desc:'자원을 모아 마을을 짓고 동물 친구들과 지켜요!' },
+    es:{ name:'Fortaleza Animal 3D', desc:'Reúne recursos, construye tu aldea y defiéndela con amigos animales.' } },
   { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
     ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
     en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
