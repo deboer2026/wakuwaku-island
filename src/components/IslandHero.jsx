@@ -246,7 +246,7 @@ function ChevronDownIcon() {
 
 const T = {
   welcome:    { ja: 'きみが くるのを まってたよ！', en: 'We were waiting for you!', zh: '我们一直在等你哦！', ko: '너를 기다리고 있었어!', es: '¡Te estábamos esperando!' },
-  cta:        { ja: 'しまへ わたる', en: 'Go to the island', zh: '前往小岛', ko: '섬으로 가기', es: 'Ir a la isla' },
+  cta:        { ja: 'ゲームを えらぶ', en: 'Choose a game', zh: '选择游戏', ko: '게임 고르기', es: 'Elige un juego' },
   scrollHint: { ja: 'したに ぜんぶ あるよ', en: 'Everything is below', zh: '全部都在下面哦', ko: '아래에 다 있어요', es: 'Todo está abajo' },
   resume:     { ja: 'つづきから', en: 'Continue', zh: '继续游戏', ko: '이어하기', es: 'Continuar' },
   coinExchange:{ ja: 'コインでこうかん', en: 'Coin exchange', zh: '金币兑换', ko: '코인 교환', es: 'Canjear monedas' },
@@ -531,7 +531,7 @@ export default function IslandHero({
 
       {/* つづきから */}
       {resumeGame && (
-        <button className="hero-resume" onClick={onResumeClick}>
+        <button className="hero-resume" data-resume-route={resumeGame.route} onClick={onResumeClick}>
           <span className="hero-resume-thumb"><ResumeFaceIcon /></span>
           <span className="hero-resume-txt">
             <small>{tt(lang, 'resume')}</small>

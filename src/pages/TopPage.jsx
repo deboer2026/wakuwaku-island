@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet-async';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { consumeHomeBrowseReturn, readHomeBrowseReturn, stageHomeBrowseReturn } from '../utils/homeBrowseReturn';
 import { startBGM, stopBGM, toggleBGM } from '../utils/audio';
 import { transitionTo } from '../utils/transition';
 import { getPlayCount } from '../utils/playCounter';
@@ -2271,6 +2272,10 @@ function shouldOfferGift() {
 ════════════════════════════════════════════════════ */
 export default function TopPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navType = useNavigationType();
+  const [browseReturn] = useState(() => readHomeBrowseReturn(location, navType));
+  const restoredBrowse = useRef(false);
 
   /* SSR安全のため、端末情報・localStorage依存の値は全て決定的な初期値にし、
      実際の値はマウント後のuseEffectで読み込む。 */
@@ -2336,6 +2341,26 @@ export default function TopPage() {
     ? ALL_SHELF_GAMES.find(g => g.route === recentRoutes[0]) || null
     : null;
 
+  useEffect(() => {
+    if (!browseReturn || restoredBrowse.current || browseReturn.homeKey !== location.key || games !== _topGameOrderCache || loginBonus) return;
+    // Run after the route's normal scroll reset and after the shuffled list/history have loaded.
+    const frame = requestAnimationFrame(() => {
+      const list = document.getElementById('games');
+      if (!list) return;
+      const link = Array.from(list.querySelectorAll('a[href]')).find(el => el.getAttribute('href') === browseReturn.route);
+      const top = link ? window.scrollY + link.getBoundingClientRect().top - browseReturn.cardTop : browseReturn.y;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+      const resume = document.querySelector('.hero-resume');
+      const rect = resume?.getBoundingClientRect();
+      const visibleResume = resume?.dataset.resumeRoute === browseReturn.route && rect &&
+        rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+      (link || (visibleResume ? resume : list)).focus({ preventScroll: true });
+      restoredBrowse.current = true;
+      consumeHomeBrowseReturn(browseReturn);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [browseReturn, games, location.key, loginBonus]);
+
   function handleMuteToggle() {
     toggleBGM();
     const next = !isMuted;
@@ -2353,14 +2378,23 @@ export default function TopPage() {
     setPanelOpen(true);
   }
 
-  function handlePlay(game, e) {
+  function handlePlay(game, e, browse) {
     const x = e?.clientX, y = e?.clientY;
-    transitionTo(navigate, game.route, x, y, { name:(game[lang] || game.ja).name, category:game.category, sourceContext:'top_list' });
+    const go = browse ? path => {
+      if (window.location.pathname === '/' && (window.history.state?.key ?? 'default') === location.key) {
+        stageHomeBrowseReturn(location.key, path, browse);
+      }
+      navigate(path);
+    } : navigate;
+    transitionTo(go, game.route, x, y, { name:(game[lang] || game.ja).name, category:game.category, sourceContext:'top_list' });
   }
 
-  function scrollToGames() {
+  function scrollToGames(event) {
     const el = document.getElementById('games');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!el) return;
+    if (event?.detail === 0) el.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
   /* ── ゲームルーレット ── */
@@ -2471,6 +2505,8 @@ export default function TopPage() {
         playHist={playHist}
         categories={CATEGORY_FILTERS}
         subFilters={subFilters}
+        resumeRoute={resumeGame?.route}
+        initialBrowse={browseReturn}
         thumbFor={thumbFor}
         ageText={ageText}
         cardGradients={CARD_GRADIENTS}

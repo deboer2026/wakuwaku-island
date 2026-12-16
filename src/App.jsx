@@ -1,10 +1,11 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import GameSEO from './seo/GameSEO'
 import GAME_META from './seo/gameMeta'
 import TopPage from './pages/TopPage'
 import { recordRecentGame } from './utils/recentGames'
 import { recordGamePlay } from './utils/playHistory'
+import { observeHomeBrowseNavigation } from './utils/homeBrowseReturn'
 import { handleGameAnalyticsMessage, isAnalyticsSuppressed, QA_MODE_CHANGE_EVENT, trackGameView, trackPageView } from './utils/analytics'
 
 const Shabondama = lazy(() => import('./games/Shabondama'))
@@ -148,6 +149,8 @@ const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride']);
 function RouteTracker() {
   const location = useLocation();
   const navCount = useRef(0);
+  const navigationType = useNavigationType();
+  useEffect(() => { observeHomeBrowseNavigation(location, navigationType); }, [location, navigationType]);
   useEffect(() => {
     // ブラウザの自動スクロール復元を無効化（bfcache 戻り対策）
     if ('scrollRestoration' in window.history) {
