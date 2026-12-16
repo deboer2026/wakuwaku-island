@@ -104,10 +104,13 @@ button{font-family:inherit;touch-action:manipulation;}
 #maphead .ms{font-size:11px;color:rgba(255,255,255,0.5);font-weight:700;margin-top:2px;}
 #mapscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 18px calc(var(--sab,env(safe-area-inset-bottom,0px)) + 20px);}
 .stg{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.12);
-  border-radius:20px;padding:12px 14px;margin-bottom:14px;cursor:pointer;transition:transform 0.12s;}
+  border-radius:20px;padding:12px 14px;margin-bottom:14px;cursor:pointer;transition:transform 0.12s;
+  width:100%;font:inherit;color:inherit;text-align:left;}
+.stg:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 .stg:active{transform:scale(0.97);}
-.stg.locked{opacity:0.45;filter:grayscale(0.7);}
+.stg.locked{opacity:0.45;filter:grayscale(0.7);cursor:default;}
 .stg canvas{position:static;border-radius:14px;flex-shrink:0;pointer-events:none;}
+.stginfo,.stgname,.stgdesc,.stgstars{display:block;}
 .stginfo{flex:1;min-width:0;}
 .stgname{font-size:16px;font-weight:900;color:#fff;}
 .stgdesc{font-size:10px;color:rgba(255,255,255,0.5);font-weight:700;margin-top:2px;}
@@ -151,7 +154,7 @@ button{font-family:inherit;touch-action:manipulation;}
     <div id="maphead"><div class="mt">🗺️ ステージマップ</div><div class="ms">ステージをえらんでね！クリアすると つぎがひらくよ</div></div>
     <div id="mapscroll">
       <div id="stglist"></div>
-      <button class="gg" id="mapback" onclick="showTitle()">← タイトルへ</button>
+      <button class="gg" id="mapback" onclick="returnToTitleFromMap()">← タイトルへ</button>
     </div>
   </div>
 
@@ -1185,33 +1188,45 @@ function showMap(){
   document.getElementById('clscr').classList.remove('show');
   buildMap();
   document.getElementById('map').classList.add('show');
+  document.querySelector('#stglist button:not(:disabled)')?.focus();
+}
+function returnToTitleFromMap(){
+  showTitle();
+  document.getElementById('sbtn').focus();
 }
 function buildMap(){
   const prog=loadProg();
   const list=document.getElementById('stglist');list.innerHTML='';
   STAGES.forEach((st,i)=>{
     const unlocked=prog.unlocked>=st.id;
-    const row=document.createElement('div');
+    const row=document.createElement('button');
+    row.type='button';
+    row.disabled=!unlocked;
     row.className='stg'+(unlocked?'':' locked');
     // サムネcanvas
     const c=document.createElement('canvas');
+    c.setAttribute('aria-hidden','true');
     c.width=64*DPR;c.height=64*DPR;c.style.width='64px';c.style.height='64px';
     const cc=c.getContext('2d');cc.setTransform(DPR,0,0,DPR,0,0);
     const g=cc.createLinearGradient(0,0,0,64);
     g.addColorStop(0,st.sky[0]);g.addColorStop(1,st.sky[1]);
     cc.fillStyle=g;cc.fillRect(0,0,64,64);
     drawBoss(cc,{x:32,y:36,size:34,kind:st.boss,flash:0},400);
-    const info=document.createElement('div');info.className='stginfo';
+    const info=document.createElement('span');info.className='stginfo';
     const stars=prog.stars[st.id]||0;
-    info.innerHTML=`<div class="stgname">${st.id}. ${st.n}</div>
-      <div class="stgdesc">${st.desc}</div>
-      <div class="stgstars">${unlocked?('<span style="color:#FFD700">'+'★'.repeat(stars)+'</span><span style="color:rgba(255,255,255,0.25)">'+'★'.repeat(3-stars)+'</span>'):''}</div>`;
+    row.setAttribute('aria-label',`${st.id}. ${st.n}、${st.desc}、${unlocked?`ほし ${stars} / 3`:'まだ あそべません'}`);
+    info.innerHTML=`<span class="stgname">${st.id}. ${st.n}</span>
+      <span class="stgdesc">${st.desc}</span>
+      <span class="stgstars" aria-hidden="true">${unlocked?('<span style="color:#FFD700">'+'★'.repeat(stars)+'</span><span style="color:rgba(255,255,255,0.25)">'+'★'.repeat(3-stars)+'</span>'):''}</span>`;
     row.appendChild(c);row.appendChild(info);
     if(!unlocked){
-      const lk=document.createElement('div');lk.className='stglock';lk.textContent='🔒';
+      const lk=document.createElement('span');lk.className='stglock';lk.textContent='🔒';
+      lk.setAttribute('aria-hidden','true');
       row.appendChild(lk);
     }else{
-      row.addEventListener('click',()=>startStage(i));
+      row.addEventListener('click',()=>{
+        if(!running&&document.getElementById('map').classList.contains('show')&&list.contains(row))startStage(i);
+      });
     }
     list.appendChild(row);
   });
@@ -1222,7 +1237,7 @@ function buildMap(){
 // ============================================================
 function onBack(){
   if(running){showMap();return;}
-  if(document.getElementById('map').classList.contains('show')){showTitle();return;}
+  if(document.getElementById('map').classList.contains('show')){returnToTitleFromMap();return;}
   goBack(); // タイトル画面ではサイトへもどる
 }
 function goBack(){
