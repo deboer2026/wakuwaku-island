@@ -63,6 +63,7 @@ const KorokoroPinball = lazy(() => import('./games/KorokoroPinball'))
 const NakayoshiZoo = lazy(() => import('./games/NakayoshiZoo'))
 const ParkingGame = lazy(() => import('./games/ParkingGame'))
 const RescueTai = lazy(() => import('./games/RescueTai'))
+const GrandmaTown = lazy(() => import('./games/GrandmaTown'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const ParentsPage = lazy(() => import('./pages/ParentsPage'))
@@ -131,6 +132,7 @@ const GAME_ROUTES = new Set([
   '/nakayoshi-zoo',
   '/parking-game',
   '/rescue-tai',
+  '/grandma-town',
   // 短縮URLエイリアスも記録
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
@@ -262,6 +264,7 @@ export default function App() {
         <Route path="/nakayoshi-zoo" element={<GameWithSEO route="/nakayoshi-zoo"><NakayoshiZoo /></GameWithSEO>} />
         <Route path="/parking-game" element={<GameWithSEO route="/parking-game"><ParkingGame /></GameWithSEO>} />
         <Route path="/rescue-tai" element={<GameWithSEO route="/rescue-tai"><RescueTai /></GameWithSEO>} />
+        <Route path="/grandma-town" element={<GameWithSEO route="/grandma-town"><GrandmaTown /></GameWithSEO>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />
