@@ -1643,6 +1643,18 @@ const GAME_SVGS = {
     </svg>
   ),
   g_parking_game: (<svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="85" rx="12" fill="#c7ecff"/><path d="M14 7h72v71H14z" fill="#e5e8ed"/><path d="M22 14v57M42 14v57M62 14v57M82 14v57" stroke="#fff" strokeWidth="3" strokeDasharray="7 5"/><path d="M28 43h37q6 0 6 6v9H24v-9q0-6 4-6z" fill="#ff7788" stroke="#843d54" strokeWidth="2"/><path d="m34 43 7-9h15l7 9" fill="#ffd1d5" stroke="#843d54" strokeWidth="2"/><circle cx="35" cy="59" r="5" fill="#343746"/><circle cx="60" cy="59" r="5" fill="#343746"/></svg>),
+  g_rescue_tai: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#FFE7DF"/>
+      <path d="M12 62h76v13H12z" fill="#9BD6F2"/>
+      <rect x="18" y="39" width="40" height="26" rx="4" fill="#F06A5F" stroke="#873D46" strokeWidth="2"/>
+      <path d="M58 46h17l10 10v9H58z" fill="#F06A5F" stroke="#873D46" strokeWidth="2"/>
+      <path d="M63 49h9l6 7H63z" fill="#D9F4FF"/>
+      <circle cx="31" cy="67" r="6" fill="#343849"/><circle cx="72" cy="67" r="6" fill="#343849"/>
+      <path d="M36 45h5v14h-5zM31.5 49.5h14v5h-14z" fill="#fff"/>
+      <path d="M12 21l5 6h-4v8h-4v-8H5zM87 18l-5 6h4v8h4v-8h4z" fill="#F7B943"/>
+    </svg>
+  ),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1877,6 +1889,12 @@ const GAMES = [
     zh:{ name:'停车大作战', desc:'驾驶汽车，准确停进车位！' },
     ko:{ name:'주차장 대작전', desc:'자동차를 운전해 주차 칸에 쏙 넣어요!' },
     es:{ name:'Misión de Aparcamiento', desc:'¡Conduce y aparca cada coche en su sitio!' } },
+  { id:'g_rescue_tai', route:'/rescue-tai', icon:'🚒', num:39, color:'#E86A5F', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'しゅつどう！レスキューたい', desc:'ゲームの まちで\nレスキューごっこを しよう！' },
+    en:{ name:'Rescue Crew', desc:'Play make-believe rescue missions!' },
+    zh:{ name:'出动！救援队', desc:'在游戏中体验救援角色扮演！' },
+    ko:{ name:'출동! 구조대', desc:'게임 속 구조대 역할놀이를 해요!' },
+    es:{ name:'¡Equipo de rescate!', desc:'¡Juega a ser parte de un equipo de rescate!' } },
 ];
 
 /* ════════════════════════════════════════════════════
