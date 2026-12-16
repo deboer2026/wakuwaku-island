@@ -1655,6 +1655,19 @@ const GAME_SVGS = {
       <path d="M12 21l5 6h-4v8h-4v-8H5zM87 18l-5 6h4v8h4v-8h4z" fill="#F7B943"/>
     </svg>
   ),
+  g_grandma_town: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
+      <path d="M8 69h84v8H8z" fill="#B6A7D8"/>
+      <path d="m15 42 21-19 21 19v27H15z" fill="#F5BC7A" stroke="#8A6078" strokeWidth="2"/>
+      <path d="M11 43 36 20l25 23" fill="none" stroke="#A65C70" strokeWidth="5" strokeLinejoin="round"/>
+      <rect x="31" y="48" width="12" height="21" rx="5" fill="#9D78BF"/>
+      <circle cx="37" cy="42" r="8" fill="#FFD9B8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M29 40q8-12 16 0" fill="#F5F1E8" stroke="#8A6078" strokeWidth="1.5"/>
+      <path d="M68 55h20v11H68z" fill="#75B8DF"/><circle cx="73" cy="68" r="3" fill="#42435B"/><circle cx="83" cy="68" r="3" fill="#42435B"/>
+      <path d="M67 55l5-7h9l5 7" fill="#C7ECFF" stroke="#4A7695" strokeWidth="1.5"/>
+    </svg>
+  ),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1895,6 +1908,12 @@ const GAMES = [
     zh:{ name:'出动！救援队', desc:'在游戏中体验救援角色扮演！' },
     ko:{ name:'출동! 구조대', desc:'게임 속 구조대 역할놀이를 해요!' },
     es:{ name:'¡Equipo de rescate!', desc:'¡Juega a ser parte de un equipo de rescate!' } },
+  { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
+    ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
+    en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
+    zh:{ name:'奶奶的城市漫步', desc:'探索街道、帮助邻居，还能乘坐交通工具！' },
+    ko:{ name:'할머니의 동네 산책', desc:'동네를 탐험하고 이웃을 도우며 탈것도 타요!' },
+    es:{ name:'Paseo con la abuela', desc:'¡Explora el pueblo, ayuda al vecindario y viaja en vehículos!' } },
 ];
 
 /* ════════════════════════════════════════════════════
