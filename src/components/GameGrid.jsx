@@ -125,56 +125,8 @@ const T = {
   filterBy: { ja: '年齢・新着・あそんだゲーム', en: 'Age, new games & play history', zh: '年龄、新游戏与游玩记录', ko: '연령, 새 게임, 플레이 기록', es: 'Edad, novedades e historial' },
 };
 const tt = (lang, key) => T[key][lang] || T[key].ja;
-const DOCK_TITLE = { ja:'おすすめの あそび', en:'Featured games', zh:'推荐游戏', ko:'추천 게임', es:'Juegos recomendados' };
-const DOCK_FEATURES = [
-  {
-    route: '/freethrow',
-    pace: { ja:'さくっと', en:'Quick play', zh:'玩一小会儿', ko:'가볍게', es:'Partida rápida' },
-    action: { ja:'シュートする', en:'Shoot hoops', zh:'投篮', ko:'슛하기', es:'Tira a canasta' },
-  },
-  {
-    route: '/nijiiro-oukoku',
-    pace: { ja:'じっくり', en:'Take your time', zh:'慢慢玩', ko:'느긋하게', es:'Sin prisa' },
-    action: { ja:'どうぶつと なかよし', en:'Befriend animals', zh:'和动物交朋友', ko:'동물과 친구 되기', es:'Hazte amigo de los animales' },
-  },
-];
-function buildDock(games, browsingAll, resumeRoute, thumbFor) {
-  const slots = browsingAll ? DOCK_FEATURES.flatMap(feature => {
-    const game = games.find(g => g.route === feature.route);
-    const thumb = game && thumbFor(game);
-    return thumb ? [{ ...feature, game, thumb }] : [];
-  }) : [];
-  return {
-    featured: slots.filter(feature => feature.route !== resumeRoute),
-    coveredRoutes: new Set(slots.map(feature => feature.route)),
-  };
-}
-
-function DockCard({ feature, lang, onPlay }) {
-  const { game, thumb, pace, action } = feature;
-  const name = (game[lang] || game.ja).name;
-  const paceLabel = pace[lang] || pace.ja;
-  const actionLabel = action[lang] || action.ja;
-  return (
-    <a className="dock-card" href={game.route} aria-label={`${paceLabel}｜${actionLabel}：${name}`} onClick={event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-      event.preventDefault();
-      onPlay(game, event);
-    }}>
-      <div className="dock-card-picture">
-        <img src={thumb} alt="" width="800" height="600" decoding="async" loading="lazy" />
-      </div>
-      <span className="dock-card-copy">
-        <span className="dock-card-pace">{paceLabel}</span>
-        <strong>{actionLabel}</strong>
-      </span>
-    </a>
-  );
-}
-
-
 export default function GameGrid({
-  lang, games, playHist, categories, subFilters, resumeRoute, initialBrowse,
+  lang, games, playHist, categories, subFilters, initialBrowse, onBrowseSelection,
   thumbFor, ageText, cardGradients, defaultGradient, gameSvgs,
   onPlay, onOpenRoulette, onOpenZukan,
 }) {
@@ -187,20 +139,9 @@ export default function GameGrid({
   const cat = categories.find(c => c.key === catKey) || categories[0];
   const sub = subFilters.find(s => s.key === subKey) || subFilters[0];
   const list = games.filter(g => cat.match(g) && sub.match(g));
-  const { featured, coveredRoutes } = buildDock(games, catKey === 'all' && subKey === 'all', resumeRoute, thumbFor);
-  const gridGames = list.filter(game => !coveredRoutes.has(game.route));
 
   return (
     <section className="game-list" id="games" tabIndex={-1} aria-labelledby="game-list-heading">
-      {featured.length > 0 && (
-        <section className="game-dock" aria-labelledby="game-dock-heading">
-          <h2 id="game-dock-heading" className="game-filter-heading">{DOCK_TITLE[lang] || DOCK_TITLE.ja}</h2>
-          <div className="dock-cards">
-            {featured.map(feature => <DockCard key={feature.route} feature={feature} lang={lang} onPlay={playFromGrid} />)}
-          </div>
-        </section>
-      )}
-
       <div className="game-list-head">
         <h2 id="game-list-heading">{tt(lang, 'heading')}</h2>
         <p>{list.length}{tt(lang, 'count')}</p>
@@ -214,7 +155,7 @@ export default function GameGrid({
             className="cat"
             aria-pressed={catKey === c.key}
             aria-label={`${c.label[lang] || c.label.ja} ${games.filter(c.match).length}`}
-            onClick={() => setCatKey(c.key)}
+            onClick={() => { setCatKey(c.key); onBrowseSelection?.(c.key, subKey); }}
           >
             <span className="ci"><CategoryIcon catKey={c.key} /></span>
             {catKey === c.key && <span className="filter-check" aria-hidden="true">✓</span>}
@@ -230,7 +171,7 @@ export default function GameGrid({
             key={f.key}
             className="chip"
             aria-pressed={subKey === f.key}
-            onClick={() => setSubKey(f.key)}
+            onClick={() => { setSubKey(f.key); onBrowseSelection?.(catKey, f.key); }}
           >
             {subKey === f.key && <span className="filter-check" aria-hidden="true">✓</span>}
             {f.key === 'new' && <StarIcon />}
@@ -249,11 +190,11 @@ export default function GameGrid({
         </button>
       </div>
 
-      {gridGames.length === 0 ? (
+      {list.length === 0 ? (
         <div className="empty">{tt(lang, 'empty')}</div>
       ) : (
         <div className="game-grid">
-          {gridGames.map(game => (
+          {list.map(game => (
             <GameCard
               key={game.id}
               game={game}

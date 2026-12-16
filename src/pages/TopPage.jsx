@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { consumeHomeBrowseReturn, readHomeBrowseReturn, stageHomeBrowseReturn } from '../utils/homeBrowseReturn';
 import { startBGM, stopBGM, toggleBGM } from '../utils/audio';
-import { transitionTo } from '../utils/transition';
+import { transitionHomeRipple, transitionTo } from '../utils/transition';
 import { getPlayCount } from '../utils/playCounter';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { KisekaePanel } from '../components/Kisekae';
@@ -2254,19 +2254,6 @@ function UtilityPanel({ lang, isMuted, onToggleMute, onChangeLang, onClose, onNa
 /* SSR/リロード間で島棚の並びを保持する(SPA内でTopへ戻っても同じ並び、
    フルリロードでのみ新しい並びになる)。SSR初期値は必ず元配列順。 */
 let _topGameOrderCache = null;
-let giftOfferedInPage = '';
-const GIFT_OFFER_KEY = 'ww_daily_gift_offered';
-function shouldOfferGift() {
-  const day = new Date().toDateString();
-  if (giftOfferedInPage === day) return false;
-  giftOfferedInPage = day;
-  try {
-    if (sessionStorage.getItem(GIFT_OFFER_KEY) === day) return false;
-    sessionStorage.setItem(GIFT_OFFER_KEY, day);
-  } catch { /* use the in-page guard when sessionStorage is unavailable */ }
-  return true;
-}
-
 /* ════════════════════════════════════════════════════
    TopPage 本体
 ════════════════════════════════════════════════════ */
@@ -2276,6 +2263,7 @@ export default function TopPage() {
   const navType = useNavigationType();
   const [browseReturn] = useState(() => readHomeBrowseReturn(location, navType));
   const restoredBrowse = useRef(false);
+  const browseSelection = useRef({ catKey: browseReturn?.catKey ?? 'all', subKey: browseReturn?.subKey ?? 'all' });
 
   /* SSR安全のため、端末情報・localStorage依存の値は全て決定的な初期値にし、
      実際の値はマウント後のuseEffectで読み込む。 */
@@ -2290,6 +2278,8 @@ export default function TopPage() {
   const [coins,        setCoins]       = useState(0);
   const [loginBonus,   setLoginBonus]  = useState(null);
   const [giftAvailable, setGiftAvailable] = useState(false);
+  const giftInvoker = useRef(null);
+  const homeCoin = useRef(null);
   const [recentRoutes, setRecentRoutes]= useState([]);
   const [playHist,     setPlayHist]    = useState({});
   const [games,        setGames]       = useState(ALL_SHELF_GAMES);
@@ -2330,9 +2320,8 @@ export default function TopPage() {
 
     if (localStorage.getItem('wakuwaku_bgm') !== 'off') startBGM();
     setPlayCount(getPlayCount() + 1312);
-    const bonus = checkLoginBonus();
-    setGiftAvailable(Boolean(bonus));
-    if (bonus && shouldOfferGift()) setLoginBonus(bonus);
+    // Eligibility is displayed as a quiet entry; opening/claiming requires a separate action.
+    setGiftAvailable(Boolean(checkLoginBonus()));
     return () => stopBGM();
   }, []);
 
@@ -2347,6 +2336,24 @@ export default function TopPage() {
     const frame = requestAnimationFrame(() => {
       const list = document.getElementById('games');
       if (!list) return;
+      if (browseReturn.origin === 'hero') {
+        const hero = document.getElementById('hero');
+        const resume = hero?.querySelector('.hero-resume');
+        const featured = Array.from(hero?.querySelectorAll('.sunset-card[href]') ?? [])
+          .find(el => el.getAttribute('href') === browseReturn.route);
+        const control = (resume?.dataset.resumeRoute === browseReturn.route ? resume : featured)
+          || hero?.querySelector('.sunset-catalog');
+        if (control) {
+          const top = window.scrollY + control.getBoundingClientRect().top - browseReturn.cardTop;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+          control.focus({ preventScroll: true });
+        } else {
+          list.focus();
+        }
+        restoredBrowse.current = true;
+        consumeHomeBrowseReturn(browseReturn);
+        return;
+      }
       const link = Array.from(list.querySelectorAll('a[href]')).find(el => el.getAttribute('href') === browseReturn.route);
       const top = link ? window.scrollY + link.getBoundingClientRect().top - browseReturn.cardTop : browseReturn.y;
       window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
@@ -2379,14 +2386,28 @@ export default function TopPage() {
   }
 
   function handlePlay(game, e, browse) {
-    const x = e?.clientX, y = e?.clientY;
+    const launchedFromHero = browse?.origin === 'hero';
+    const onOrigin = () => window.location.pathname === '/' && (window.history.state?.key ?? 'default') === location.key;
     const go = browse ? path => {
-      if (window.location.pathname === '/' && (window.history.state?.key ?? 'default') === location.key) {
-        stageHomeBrowseReturn(location.key, path, browse);
-      }
+      if (onOrigin()) stageHomeBrowseReturn(location.key, path, browse);
+      else if (launchedFromHero) return;
       navigate(path);
     } : navigate;
-    transitionTo(go, game.route, x, y, { name:(game[lang] || game.ja).name, category:game.category, sourceContext:'top_list' });
+    const analytics = { name:(game[lang] || game.ja).name, category:game.category, sourceContext:'top_list' };
+    if (launchedFromHero) {
+      if (onOrigin()) transitionHomeRipple(go, game.route, e, analytics);
+      return;
+    }
+    transitionTo(go, game.route, e?.clientX, e?.clientY, analytics);
+  }
+
+  function handleHeroPlay(game, event) {
+    handlePlay(game, event, {
+      ...browseSelection.current,
+      origin: 'hero',
+      y: window.scrollY,
+      cardTop: event.currentTarget.getBoundingClientRect().top,
+    });
   }
 
   function scrollToGames(event) {
@@ -2437,6 +2458,29 @@ export default function TopPage() {
     setZukanOpen(true);
   }
 
+  function restoreGiftFocus(invoker) {
+    requestAnimationFrame(() => {
+      const destination = invoker?.isConnected ? invoker : homeCoin.current;
+      destination?.focus({ preventScroll: true });
+    });
+  }
+
+  function handleGiftOpen(event) {
+    const invoker = event.currentTarget;
+    const current = checkLoginBonus();
+    setGiftAvailable(Boolean(current));
+    if (!current) { restoreGiftFocus(invoker); return; }
+    giftInvoker.current = invoker;
+    setLoginBonus(current);
+  }
+
+  function handleGiftDismiss() {
+    const invoker = giftInvoker.current;
+    giftInvoker.current = null;
+    setLoginBonus(null);
+    restoreGiftFocus(invoker);
+  }
+
   // 保存(claim)はここで即実行する。モーダル自身は「ありがとう!」を見せてから
   // 自ら onDismiss を呼ぶので、ここではcoins stateの更新だけ行い閉じない。
   function handleLoginBonusClaim() {
@@ -2477,27 +2521,23 @@ export default function TopPage() {
       <IslandHero
         lang={lang}
         coins={coins}
+        games={ALL_SHELF_GAMES}
+        thumbFor={thumbFor}
+        onPlay={handleHeroPlay}
         resumeGame={resumeGame}
         kisekaeState={kisekaeState}
         onOpenKisekaeChara={openKisekaePanel}
         onCoinChipClick={() => setShopOpen(true)}
+        coinButtonRef={homeCoin}
+        giftAvailable={giftAvailable}
+        onGiftClick={handleGiftOpen}
         onDressUpClick={() => openKisekaePanel('princess')}
         onFamilyClick={() => setUtilityOpen(true)}
         bgmMuted={isMuted}
         onBgmToggle={handleMuteToggle}
-        onResumeClick={(e) => resumeGame && handlePlay(resumeGame, e)}
+        onResumeClick={(e) => resumeGame && handleHeroPlay(resumeGame, e)}
         onCtaClick={scrollToGames}
       />
-
-      {giftAvailable && (
-        <button type="button" className="tp-gift-reopen" onClick={() => {
-          const current = checkLoginBonus();
-          setGiftAvailable(Boolean(current));
-          if (current) setLoginBonus(current);
-        }}>
-          🎁 {{ja:'きょうの プレゼント', en:"Today's Gift", zh:'今天的礼物', ko:'오늘의 선물', es:'Regalo de hoy'}[lang]}
-        </button>
-      )}
 
       <GameGrid
         lang={lang}
@@ -2505,8 +2545,8 @@ export default function TopPage() {
         playHist={playHist}
         categories={CATEGORY_FILTERS}
         subFilters={subFilters}
-        resumeRoute={resumeGame?.route}
         initialBrowse={browseReturn}
+        onBrowseSelection={(catKey, subKey) => { browseSelection.current = { catKey, subKey }; }}
         thumbFor={thumbFor}
         ageText={ageText}
         cardGradients={CARD_GRADIENTS}
@@ -2688,7 +2728,7 @@ export default function TopPage() {
           isBigGift={loginBonus.isBigGift}
           coinsBefore={coins}
           onClaim={handleLoginBonusClaim}
-          onDismiss={() => setLoginBonus(null)}
+          onDismiss={handleGiftDismiss}
           lang={lang}
         />, document.body
       )}
