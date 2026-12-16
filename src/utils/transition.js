@@ -94,3 +94,63 @@ export function transitionBack(navigate) {
     }, 200)
   }, 500)
 }
+
+// Only the home launchpad uses this animation. Catalog and game return retain their effects.
+const HOME_RIPPLE_MS = 160;
+
+export function transitionHomeRipple(navigate, path, event, analytics = {}) {
+  if (window._wwTransitioning || window.location.pathname !== '/') return;
+  window._wwTransitioning = true;
+  const href = window.location.href;
+  const key = window.history.state?.key;
+  let ripple, timer = null, watching = false, done = false;
+  const abortEvents = ['popstate', 'hashchange', 'pagehide'];
+
+  function release() {
+    if (done) return;
+    done = true;
+    if (timer !== null) window.clearTimeout(timer);
+    if (watching) abortEvents.forEach(type => window.removeEventListener(type, release));
+    ripple?.remove();
+    window._wwTransitioning = false;
+  }
+
+  function finish() {
+    if (done) return;
+    try {
+      // A route change (including another history entry for the same URL) cancels the launch.
+      if (window.location.href === href && window.history.state?.key === key) navigate(path);
+    } finally {
+      release();
+    }
+  }
+
+  try { trackGameSelect({ route: path, ...analytics }, analytics.sourceContext || 'unknown'); }
+  catch { /* Telemetry must not block a game or hold the transition lock. */ }
+
+  if (!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !window.CSS?.supports?.('animation-name', 'ww-home-ripple') || !document.body) {
+    finish();
+    return;
+  }
+
+  try {
+    const pointer = event?.detail > 0 && Number.isFinite(event.clientX) && Number.isFinite(event.clientY);
+    const bounds = pointer ? null : event?.currentTarget?.getBoundingClientRect();
+    const x = pointer ? event.clientX : bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2;
+    const y = pointer ? event.clientY : bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2;
+    ripple = document.createElement('span');
+    ripple.className = 'ww-home-ripple';
+    ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.setProperty('--ww-ripple-x', `${x}px`);
+    ripple.style.setProperty('--ww-ripple-y', `${y}px`);
+    ripple.style.setProperty('--ww-ripple-duration', `${HOME_RIPPLE_MS}ms`);
+    document.body.appendChild(ripple);
+    watching = true;
+    abortEvents.forEach(type => window.addEventListener(type, release));
+    timer = window.setTimeout(finish, HOME_RIPPLE_MS);
+  } catch {
+    // Browsers with an incomplete animation/DOM implementation can launch without an effect.
+    finish();
+  }
+}
