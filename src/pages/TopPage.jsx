@@ -2561,6 +2561,14 @@ export default function TopPage() {
       <section className="tp-parents" aria-label={lang === 'ja' ? 'おうちの方へ' : 'For parents'}>
         <div className="tp-parents-inner">
           <h3>{{ja:'おうちの方へ', en:'For families', zh:'致家长', ko:'보호자님께', es:'Para familias'}[lang] || 'おうちの方へ'}</h3>
+          <a className="tp-parents-portal"
+            href="https://robobella.wakuwakuislands.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackEvent('robobella_portal_click', { source_context:'footer', source_page:'/' })}>
+            <span className="tp-parents-portal-icon" aria-hidden="true">↗</span>
+            <span>{{ja:'RoboBella公式サイト｜親子で楽しめる動画', en:'RoboBella official site | Family videos', zh:'RoboBella 官网｜亲子共赏视频', ko:'RoboBella 공식 사이트 | 가족 영상', es:'Sitio oficial de RoboBella | Vídeos en familia'}[lang] || 'RoboBella公式サイト｜親子で楽しめる動画'}</span>
+          </a>
           <div className="tp-parents-grid">
             <div className="tp-parents-item">
               <span className="tp-parents-ic" aria-hidden="true">
@@ -2592,13 +2600,6 @@ export default function TopPage() {
             <button className="tp-footer-link" onClick={() => navigate('/parents')}>
               {{ja:'保護者の方へ', en:'For parents', zh:'致家长', ko:'보호자 안내', es:'Para familias'}[lang] || '保護者の方へ'}
             </button>
-            <a className="tp-footer-link"
-              href="https://robobella.wakuwakuislands.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent('robobella_portal_click', { source_context:'footer', source_page:'/' })}>
-              {{ja:'RoboBellaを見る', en:'Visit RoboBella', zh:'前往 RoboBella', ko:'RoboBella 보기', es:'Visitar RoboBella'}[lang] || 'RoboBellaを見る'}
-            </a>
             <button className="tp-footer-link" onClick={() => navigate('/privacy')}>
               {{ja:'プライバシーポリシー', en:'Privacy Policy', zh:'隐私政策', ko:'개인정보 처리방침', es:'Privacidad'}[lang] || 'プライバシーポリシー'}
             </button>
