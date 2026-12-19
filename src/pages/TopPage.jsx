@@ -1659,6 +1659,16 @@ const GAME_SVGS = {
   g_doubutsu_toride: (
     <svg viewBox="0 0 120 70" ><rect x="0" y="0" width="120" height="70" rx="10" fill="#A8DCF0"/><path d="M0 46h120v24H0Z" fill="#8FD78A"/><path d="M30 46 46 46 46 30 38 22 30 30Z" fill="#E8DCC4" stroke="#B5A78C" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 22 38 14 46 16" fill="#F2708A" stroke="#C4425E" stroke-width="1.2" stroke-linejoin="round"/><rect x="60" y="34" width="14" height="12" fill="#F2C88A" stroke="#B9865A" stroke-width="1.4"/><path d="M58 34 67 26 76 34Z" fill="#F2907A" stroke="#C4604E" stroke-width="1.4" stroke-linejoin="round"/><circle cx="88" cy="52" r="6" fill="#fff" stroke="#C9B49A" stroke-width="1.3"/><ellipse cx="85" cy="45" rx="2" ry="4.5" fill="#fff" stroke="#C9B49A" stroke-width="1.2"/><ellipse cx="91" cy="45" rx="2" ry="4.5" fill="#fff" stroke="#C9B49A" stroke-width="1.2"/><circle cx="86" cy="52" r="1" fill="#5a4632"/><circle cx="90" cy="52" r="1" fill="#5a4632"/><circle cx="20" cy="54" r="6" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.3"/><circle cx="16" cy="48" r="3" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.2"/><circle cx="24" cy="48" r="3" fill="#F5C98A" stroke="#C99A5E" stroke-width="1.2"/><circle cx="18" cy="54" r="1" fill="#5a4632"/><circle cx="22" cy="54" r="1" fill="#5a4632"/></svg>
   ),
+  g_hamigaki_monster: (
+    <svg viewBox="0 0 100 85" aria-hidden="true">
+      <rect width="100" height="85" rx="12" fill="#CDEAE0" />
+      <path d="M20 31c0-12 11-16 18-10 8-6 19-2 19 10 0 7-6 18-8 28-1 5-7 6-9 0l-2-7-3 7c-2 6-8 5-9 0-2-10-6-21-6-28Z" fill="#FFFFFF" stroke="#286359" strokeWidth="2" />
+      <path d="M54 65 82 41" fill="none" stroke="#286359" strokeWidth="8" strokeLinecap="round" />
+      <rect x="71" y="33" width="20" height="9" rx="4.5" fill="#EEA364" transform="rotate(-26 81 37)" />
+      <path d="m77 30 2-6m4 4 2-6m4 4 2-6" stroke="#286359" strokeWidth="2" strokeLinecap="round" />
+      <path d="M63 19v10m-5-5h10" stroke="#28795C" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  ),
   g_grandma_town: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#E9E1FA"/>
@@ -1918,6 +1928,12 @@ const GAMES = [
     zh:{ name:'动物堡垒 3D', desc:'收集资源，与动物朋友一起建造和守护村庄！' },
     ko:{ name:'동물 요새 3D', desc:'자원을 모아 마을을 짓고 동물 친구들과 지켜요!' },
     es:{ name:'Fortaleza Animal 3D', desc:'Reúne recursos, construye tu aldea y defiéndela con amigos animales.' } },
+  { id:'g_hamigaki_monster', route:'/hamigaki-monster', icon:'🪥', num:46, color:'#267D68', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'はみがき モンスターたいじ', desc:'はブラシで ばいきんモンスターを やっつけよう！（ゲームは日本語）' },
+    en:{ name:'Toothbrush Monsters', desc:'Brush away the little monsters! (Game in Japanese)' },
+    zh:{ name:'牙刷大战小怪兽', desc:'用牙刷赶走小怪兽！（游戏为日语）' },
+    ko:{ name:'칫솔로 몬스터 퇴치', desc:'칫솔로 작은 몬스터를 물리쳐요! (게임은 일본어)' },
+    es:{ name:'Monstruos del cepillo', desc:'¡Ahuyenta a los monstruitos con el cepillo! (Juego en japonés)' } },
   { id:'g_grandma_town', route:'/grandma-town', icon:'🏘️', num:42, color:'#9878C4', stars:5, isNew:true, category:'ぼうけん',
     ja:{ name:'おばあちゃんの まちさんぽ', desc:'まちを あるいて おつかいしよう！\nのりものにも のってみよう！' },
     en:{ name:'Grandma’s Town Walk', desc:'Explore the town, help neighbors and ride vehicles!' },
@@ -2148,6 +2164,7 @@ const THUMB_ALIASES = {
 };
 const NO_THUMB_ROUTES = new Set([
   '/moji',
+  '/hamigaki-monster',
 ]);
 
 function thumbFor(game) {
