@@ -455,23 +455,26 @@ function shoot(ang,pow){
   sfx.hit(pow);updHud();setPrompt('💨',pick(t(['ころころ〜','いけー！','ナイスショット！'],['Keep rolling!','Go, ball!','Nice shot!'])));
 }
 cv.addEventListener('pointerdown',function(e){
-  if(S.busy||S.moving||S.sunk)return;
-  var p=toWorld(e);S.aim={on:true,start:p,cur:p};try{cv.setPointerCapture(e.pointerId);}catch(er){}
+  if(S.busy||S.moving||S.sunk||S.aim.on)return;
+  var p=toWorld(e);S.aim={on:true,start:p,cur:p,pointerId:e.pointerId};
+  // Touch and mouse: if capture fails or is unavailable, cancel the drag; button and keyboard controls are unchanged.
+  try{cv.setPointerCapture(e.pointerId);}catch(er){aimEnd(false,e.pointerId);}
 });
 cv.addEventListener('pointermove',function(e){
-  if(!S.aim.on)return;S.aim.cur=toWorld(e);
+  if(!S.aim.on||S.aim.pointerId!==e.pointerId)return;S.aim.cur=toWorld(e);
   var dx=S.aim.start[0]-S.aim.cur[0],dy=S.aim.start[1]-S.aim.cur[1],len=Math.hypot(dx,dy);
   if(len>4){S.ang=Math.atan2(dy,dx);S.pow=Math.min(1,len/140);updHud();}
 });
-function aimEnd(fire){
-  if(!S.aim.on)return;var a=S.aim;S.aim={on:false,start:null,cur:null};
+function aimEnd(fire,pointerId){
+  if(!S.aim.on||(pointerId!==undefined&&S.aim.pointerId!==pointerId))return;var a=S.aim;S.aim={on:false,start:null,cur:null};
   if(!fire||isPaused())return;
   var len=Math.hypot(a.start[0]-a.cur[0],a.start[1]-a.cur[1]);
   if(len<8)return;
   shoot(S.ang,S.pow);
 }
-cv.addEventListener('pointerup',function(){aimEnd(true);});
-cv.addEventListener('pointercancel',function(){aimEnd(false);});
+cv.addEventListener('pointerup',function(e){aimEnd(true,e.pointerId);});
+cv.addEventListener('pointercancel',function(e){aimEnd(false,e.pointerId);});
+cv.addEventListener('lostpointercapture',function(e){aimEnd(false,e.pointerId);});
 function kAim(da,dp){if(S.busy||S.moving)return;S.showKAim=true;S.ang+=da;S.pow=Math.max(.1,Math.min(1,Math.round((S.pow+dp)*10)/10));sfx.tap();updHud();}
 $('aimL').addEventListener('click',function(){kAim(-Math.PI/36,0);});
 $('aimR').addEventListener('click',function(){kAim(Math.PI/36,0);});
