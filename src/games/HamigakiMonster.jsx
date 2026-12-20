@@ -14,8 +14,17 @@ export default function HamigakiMonster() {
   return (
     <div className="game-page">
       <div className="game-frame">
-        <HomeChip />
-        <iframe ref={iframeRef} src="/games/hamigaki_monster_v1.html" title="はみがき モンスターたいじ（日本語）" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        {!import.meta.env.SSR && <HomeChip />}
+        {import.meta.env.SSR ? (
+          <div lang="ja" data-hamigaki-retry style={{ padding: '20px', lineHeight: 1.6, color: '#3d3346' }}>
+            <p>ゲームを読み込んでいます。始まらないときは、もう一度ひらいてね。</p>
+            <a href="" style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', textDecoration: 'underline' }}>ゲームをもう一度ひらく</a>
+            <br />
+            <a href="/" style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', textDecoration: 'underline' }}>ホームへもどる</a>
+          </div>
+        ) : (
+          <iframe ref={iframeRef} src="/games/hamigaki_monster_v1.html" title="はみがき モンスターたいじ（日本語）" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        )}
       </div>
       <GameContent route="/hamigaki-monster" />
     </div>
