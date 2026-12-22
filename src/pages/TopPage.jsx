@@ -1672,6 +1672,29 @@ const GAME_SVGS = {
       <path d="M67 55l5-7h9l5 7" fill="#C7ECFF" stroke="#4A7695" strokeWidth="1.5"/>
     </svg>
   ),
+  g_putter_golf: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#BDEBFF"/>
+      <path d="M0 48Q28 25 55 43T100 36V73Q100 85 88 85H12Q0 85 0 73Z" fill="#75C668"/>
+      <ellipse cx="49" cy="59" rx="42" ry="19" fill="#AEDE67"/>
+      <ellipse cx="65" cy="49" rx="9" ry="4" fill="#296343"/>
+      <path d="M65 49V12" stroke="#37455E" strokeWidth="3" strokeLinecap="round"/>
+      <path d="M66 11v20l22-10z" fill="#F14B59"/>
+      <path d="M32 61Q48 57 55 53" fill="none" stroke="#FFF" strokeWidth="3" strokeDasharray="4 4"/>
+      <circle cx="25" cy="62" r="9" fill="#FFF" stroke="#529574" strokeWidth="2"/>
+    </svg>
+  ),
+  g_asa_no_shitaku: (
+    <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="85" rx="12" fill="#FFE4A0"/>
+      <path d="M34 62 25 74M66 62l9 12M50 15V9" stroke="#75513D" strokeWidth="6" strokeLinecap="round"/>
+      <path d="M13 27A16 16 0 0 1 39 8ZM87 27A16 16 0 0 0 61 8Z" fill="#EF5B47"/>
+      <circle cx="50" cy="43" r="29" fill="#FFF9EB" stroke="#F4793B" strokeWidth="6"/>
+      <path d="M50 24v19L39 52" fill="none" stroke="#685045" strokeWidth="4" strokeLinecap="round"/>
+      <circle cx="50" cy="43" r="4" fill="#F4793B"/>
+      <path d="M6 16l3 3M16 4l2 4M94 16l-3 3M84 4l-2 4" stroke="#C95A36" strokeWidth="3" strokeLinecap="round"/>
+    </svg>
+  ),
   g_bowling: (
     <svg viewBox="0 0 100 85" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="85" rx="12" fill="#DFF5FF"/>
@@ -1924,6 +1947,18 @@ const GAMES = [
     zh:{ name:'奶奶的城市漫步', desc:'探索街道、帮助邻居，还能乘坐交通工具！' },
     ko:{ name:'할머니의 동네 산책', desc:'동네를 탐험하고 이웃을 도우며 탈것도 타요!' },
     es:{ name:'Paseo con la abuela', desc:'¡Explora el pueblo, ayuda al vecindario y viaja en vehículos!' } },
+  { id:'g_putter_golf', route:'/putter-golf', icon:'⛳', num:44, color:'#329866', stars:5, isNew:true, category:'スポーツ',
+    ja:{ name:'わくわく パターゴルフ', desc:'ひっぱって はなして、ころころ！\n9つの ホールに ちょうせん！' },
+    en:{ name:'WakuWaku Putter Golf', desc:'Pull back and let go! Try all nine holes.' },
+    zh:{ name:'欢乐迷你高尔夫', desc:'向后拉，再松手！挑战九个球洞。（日语、英语）' },
+    ko:{ name:'두근두근 퍼터 골프', desc:'뒤로 당겼다가 놓아요! 9홀에 도전해요. (일본어·영어)' },
+    es:{ name:'Minigolf WakuWaku', desc:'¡Apunta y suelta en nueve hoyos! En japonés e inglés.' } },
+  { id:'g_asa_no_shitaku', route:'/asa-no-shitaku', icon:'⏰', num:45, color:'#EE853A', stars:5, isNew:true, category:'がくしゅう',
+    ja:{ name:'あさの したく タイムアタック', desc:'めざましを とめて、きがえて…\n7じ50ぷんに いってきます！' },
+    en:{ name:'Morning Routine', desc:'Get ready for school by 7:50! In Japanese.' },
+    zh:{ name:'早晨大挑战', desc:'关掉闹钟，换好衣服，争取7点50分前出发！（日语）' },
+    ko:{ name:'아침 준비 도전', desc:'알람을 끄고 옷을 갈아입고 7시 50분까지 출발해요! (일본어)' },
+    es:{ name:'¡A prepararse!', desc:'¡Prepárate para salir a las 7:50! En japonés.' } },
 ];
 
 /* ════════════════════════════════════════════════════

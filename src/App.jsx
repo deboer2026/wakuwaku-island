@@ -66,6 +66,8 @@ const ParkingGame = lazy(() => import('./games/ParkingGame'))
 const RescueTai = lazy(() => import('./games/RescueTai'))
 const DoubutsuToride = lazy(() => import('./games/DoubutsuToride'))
 const GrandmaTown = lazy(() => import('./games/GrandmaTown'))
+const PutterGolf = lazy(() => import('./games/PutterGolf'))
+const AsaNoShitaku = lazy(() => import('./games/AsaNoShitaku'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const ParentsPage = lazy(() => import('./pages/ParentsPage'))
@@ -136,14 +138,16 @@ const GAME_ROUTES = new Set([
   '/rescue-tai',
   '/doubutsu-toride',
   '/grandma-town',
+  '/putter-golf',
+  '/asa-no-shitaku',
   // 短縮URLエイリアスも記録
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
 
 const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/puzzle']);
 
-// This 3D game has no verified play-start message; do not infer play from entry.
-const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride']);
+// These games have no verified play-start message; do not infer play from entry.
+const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride', '/putter-golf', '/asa-no-shitaku']);
 
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
@@ -274,6 +278,8 @@ export default function App() {
         <Route path="/rescue-tai" element={<GameWithSEO route="/rescue-tai"><RescueTai /></GameWithSEO>} />
         <Route path="/grandma-town" element={<GameWithSEO route="/grandma-town"><GrandmaTown /></GameWithSEO>} />
         <Route path="/doubutsu-toride" element={<GameWithSEO route="/doubutsu-toride"><DoubutsuToride /></GameWithSEO>} />
+        <Route path="/putter-golf" element={<GameWithSEO route="/putter-golf"><PutterGolf /></GameWithSEO>} />
+        <Route path="/asa-no-shitaku" element={<GameWithSEO route="/asa-no-shitaku"><AsaNoShitaku /></GameWithSEO>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />
