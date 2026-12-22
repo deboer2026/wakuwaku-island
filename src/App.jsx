@@ -65,6 +65,7 @@ const NakayoshiZoo = lazy(() => import('./games/NakayoshiZoo'))
 const ParkingGame = lazy(() => import('./games/ParkingGame'))
 const RescueTai = lazy(() => import('./games/RescueTai'))
 const DoubutsuToride = lazy(() => import('./games/DoubutsuToride'))
+const HamigakiMonster = lazy(() => import('./games/HamigakiMonster'))
 const GrandmaTown = lazy(() => import('./games/GrandmaTown'))
 const PutterGolf = lazy(() => import('./games/PutterGolf'))
 const AsaNoShitaku = lazy(() => import('./games/AsaNoShitaku'))
@@ -137,6 +138,7 @@ const GAME_ROUTES = new Set([
   '/parking-game',
   '/rescue-tai',
   '/doubutsu-toride',
+  '/hamigaki-monster',
   '/grandma-town',
   '/putter-golf',
   '/asa-no-shitaku',
@@ -147,7 +149,7 @@ const GAME_ROUTES = new Set([
 const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/puzzle']);
 
 // These games have no verified play-start message; do not infer play from entry.
-const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride', '/putter-golf', '/asa-no-shitaku']);
+const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride', '/putter-golf', '/asa-no-shitaku', '/hamigaki-monster']);
 
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
@@ -280,6 +282,7 @@ export default function App() {
         <Route path="/doubutsu-toride" element={<GameWithSEO route="/doubutsu-toride"><DoubutsuToride /></GameWithSEO>} />
         <Route path="/putter-golf" element={<GameWithSEO route="/putter-golf"><PutterGolf /></GameWithSEO>} />
         <Route path="/asa-no-shitaku" element={<GameWithSEO route="/asa-no-shitaku"><AsaNoShitaku /></GameWithSEO>} />
+        <Route path="/hamigaki-monster" element={<GameWithSEO route="/hamigaki-monster"><HamigakiMonster /></GameWithSEO>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />
