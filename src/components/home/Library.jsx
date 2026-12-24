@@ -37,13 +37,13 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
     <section className="deep" id="games" tabIndex={-1} aria-labelledby="lib-title">
       <div className="rays" aria-hidden="true" />
       {BUBBLES.map(([x, s, t], i) => <i key={x} className="bub" aria-hidden="true" style={{ left: `${x}%`, width: s, height: s, animationDuration: `${t}s`, animationDelay: `${-i * 3.1}s` }} />)}
-      {SWIM.map(([n, y, t, d, k]) => <img key={n + y} className="swim" src={`/assets/sea/${n}.webp`} width="170" height="120" alt="" loading="lazy" style={{ top: y, width: Math.round(96 * k), animationDuration: `${t}s`, animationDelay: `${d}s` }} />)}
+      {SWIM.map(([n, y, t, d, k]) => <img key={n + y} className="swim" src={`/home/sea/${n}.webp`} width="170" height="120" alt="" loading="lazy" style={{ top: y, width: Math.round(96 * k), animationDuration: `${t}s`, animationDelay: `${d}s` }} />)}
       <div className="deep-in">
         <h2 id="lib-title">{tt(lang, 'heading')}<small aria-live="polite">{list.length}{tt(lang, 'count')}</small></h2>
         <div className="lib-row" role="group" aria-label={tt(lang, 'playBy')}>
           {cats.map((c) => (
             <button key={c.key} type="button" className="lib-cat" style={{ '--c1': c.c1, '--c2': c.c2 }} aria-pressed={cat === c.key} onClick={() => pick(c.key, sub)}>
-              <img src={`/assets/ui/${c.key === 'all' ? 'today' : c.key}.webp`} width="42" height="42" alt="" loading="lazy" /><span>{c.label[lang] || c.label.ja}</span>
+              <img src={`/home/ui/${c.key === 'all' ? 'today' : c.key}.webp`} width="42" height="42" alt="" loading="lazy" /><span>{c.label[lang] || c.label.ja}</span>
             </button>
           ))}
         </div>
@@ -51,8 +51,8 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
           {subs.map((s) => <button key={s.key} type="button" className="lib-chip" aria-pressed={sub === s.key} onClick={() => pick(cat, s.key)}>{s.label[lang] || s.label.ja}</button>)}
         </div>
         <div className="lib-fun">
-          <button type="button" onClick={onRoulette}><img src="/assets/ui/dice.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'roulette')}</button>
-          <button type="button" onClick={onZukan}><img src="/assets/ui/book.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'zukan')}</button>
+          <button type="button" onClick={onRoulette}><img src="/home/ui/dice.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'roulette')}</button>
+          <button type="button" onClick={onZukan}><img src="/home/ui/book.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'zukan')}</button>
         </div>
         {list.length === 0 ? <p className="lib-empty">{tt(lang, 'empty')}</p> : (
           <div className="lib-grid">

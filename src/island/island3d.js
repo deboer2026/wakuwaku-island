@@ -1,10 +1,10 @@
 /* わくわくアイランドの「生きた島」
-   ・形、色、焼き込んだ光(昼/夜)は /assets/island/ のデータを使う
+   ・形、色、焼き込んだ光(昼/夜)は /home/island/ のデータを使う
    ・three.js は r128 固定(cdnjs)。多くのゲームと同じファイルなので、ここで読むとゲームの起動も速くなる
    ・最初の表示の後に読み込み、使えない端末では静止画のまま動く */
 
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-const DIR = '/assets/island/';
+const DIR = '/home/island/';
 const TAU = Math.PI * 2;
 
 export function loadThree() {

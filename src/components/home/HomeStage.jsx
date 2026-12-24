@@ -22,7 +22,7 @@ const COPY = {
 };
 const c = (k, lang) => COPY[k][lang] || COPY[k].ja;
 
-const Ic = ({ n, s = 44 }) => <img src={`/assets/ui/${n}.webp`} width={s} height={s} alt="" draggable="false" decoding="async" />;
+const Ic = ({ n, s = 44 }) => <img src={`/home/ui/${n}.webp`} width={s} height={s} alt="" draggable="false" decoding="async" />;
 const NoteIcon = ({ off }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 17.5V6.2L19 4v11.3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" /><ellipse cx="6.6" cy="17.8" rx="3.3" ry="2.7" fill="currentColor" /><ellipse cx="16.6" cy="15.6" rx="3.3" ry="2.7" fill="currentColor" />{off && <path d="M3.5 3.5l17 17" stroke="#ff4d5e" strokeWidth="3" strokeLinecap="round" />}</svg>
 );
@@ -282,7 +282,7 @@ export default function HomeStage({
           <button type="button" className="hud-btn" onClick={onFamily} aria-label={c('family', lang)}><Ic n="family" s={34} /></button>
           <button type="button" className="hud-btn hud-note" aria-pressed={!muted} onClick={onMute} aria-label={c('music', lang)}><NoteIcon off={muted} /></button>
         </div>
-        <h1 className="logo"><img src="/assets/ui/logo.webp" width="960" height="175" alt="わくわくアイランド" fetchPriority="high" draggable="false" /></h1>
+        <h1 className="logo"><img src="/home/ui/logo.webp" width="960" height="175" alt="わくわくアイランド" fetchPriority="high" draggable="false" /></h1>
       </div>
 
       <div className="shelf" ref={shelf} onKeyDown={onKey}>

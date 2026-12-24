@@ -187,7 +187,7 @@ function RouteTracker() {
 }
 
 function QATrackingIndicator() {
-  const [disabled, setDisabled] = useState(() => isAnalyticsSuppressed());
+  const [disabled, setDisabled] = useState(() => typeof window !== 'undefined' && isAnalyticsSuppressed());
   useEffect(() => {
     const update = () => setDisabled(isAnalyticsSuppressed());
     window.addEventListener(QA_MODE_CHANGE_EVENT, update);

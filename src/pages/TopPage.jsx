@@ -14,7 +14,7 @@ import { consumeHomeBrowseReturn, readHomeBrowseReturn, stageHomeBrowseReturn } 
 import { detectLang } from '../utils/i18n';
 import { getPlayHistory } from '../utils/playHistory';
 import { getRecentGames } from '../utils/recentGames';
-import { claimPending, getToday } from '../utils/today';
+import { claimPending, getToday, todayKey } from '../utils/today';
 import { homeMemory, launchGame } from '../utils/transition';
 
 const KisekaeCharacters = lazy(() => import('../components/Kisekae').then((m) => ({ default: m.KisekaeCharacters })));
@@ -76,6 +76,14 @@ export default function TopPage() {
   const coinRef = useRef(null), giftFrom = useRef(null), island = useRef(null), root = useRef(null);
 
   useEffect(() => { patch(readDevice()); }, [patch]);
+
+  /* 開いたままで日付が変わったら、新しい「きょうの3つ」と新しい版で開き直す */
+  useEffect(() => {
+    const day = todayKey();
+    const on = () => { if (!document.hidden && todayKey() !== day) window.location.reload(); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
 
   /* 音は最初にさわってから。大きな曲の読み込みも、その時まで始めない */
   const mutedRef = useRef(true);
@@ -165,7 +173,7 @@ export default function TopPage() {
       const n = still || !to ? 0 : Math.min(10, p.coins);
       for (let i = 0; i < n; i++) {
         const c = document.createElement('img');
-        c.src = '/assets/ui/coin.webp'; c.alt = ''; c.className = 'fly-coin';
+        c.src = '/home/ui/coin.webp'; c.alt = ''; c.className = 'fly-coin';
         document.body.appendChild(c);
         const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2, a = (i / n) * Math.PI * 2, x1 = x0 + Math.cos(a) * 74, y1 = y0 + Math.sin(a) * 60 - 20;
         const fly = c.animate([{ transform: `translate(${x0}px,${y0}px) scale(.2)` }, { transform: `translate(${x1}px,${y1}px) scale(1.25)`, offset: 0.34, easing: 'cubic-bezier(.6,0,.8,.4)' }, { transform: `translate(${to.left + 24}px,${to.top + 24}px) scale(.8)` }], { duration: 820, delay: i * 65, fill: 'both', easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -200,7 +208,7 @@ export default function TopPage() {
         <SeaFloor lang={lang} onGo={(to) => navigate(to)} />
       </div>
 
-      {toast !== null && <div className="reward-toast" role="status"><img src="/assets/ui/coin.webp" width="34" height="34" alt="" />+{toast} {COIN_WORD[lang] || COIN_WORD.ja}</div>}
+      {toast !== null && <div className="reward-toast" role="status"><img src="/home/ui/coin.webp" width="34" height="34" alt="" />+{toast} {COIN_WORD[lang] || COIN_WORD.ja}</div>}
       {finale && <div className="finale" role="status"><b>{TOUR_DONE[lang] || TOUR_DONE.ja}</b><div>{today?.picks.map((r) => <img key={r} src={`/art${r}-s.webp`} width="288" height="288" alt="" />)}</div></div>}
 
       <Suspense fallback={null}>

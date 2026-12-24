@@ -99,14 +99,14 @@ export function StampBook({ lang, playHist, onClose, onPlay }) {
   return (
     <Sheet label={tt('book', lang)} onClose={onClose} className="ov-book">
       <X lang={lang} onClose={onClose} />
-      <h2><img src="/assets/ui/book.webp" width="52" height="52" alt="" />{tt('book', lang)}</h2>
+      <h2><img src="/home/ui/book.webp" width="52" height="52" alt="" />{tt('book', lang)}</h2>
       <div className="book-bar" role="img" aria-label={`${got} / ${ALL_GAMES.length}`}><i style={{ width: `${(got / ALL_GAMES.length) * 100}%` }} /><b>{got} / {ALL_GAMES.length}</b></div>
       <p className="book-hint">{got === ALL_GAMES.length ? tt('done', lang) : tt('hint', lang)}</p>
       {LAND_LIST.map((l) => {
         const list = ALL_GAMES.filter(l.match);
         return (
           <section key={l.key} style={{ '--c1': l.c1, '--c2': l.c2 }}>
-            <h3><img src={`/assets/ui/${l.key}.webp`} width="30" height="30" alt="" />{l.label[lang] || l.label.ja}<small>{list.filter((g) => playHist[g.route]).length} / {list.length}</small></h3>
+            <h3><img src={`/home/ui/${l.key}.webp`} width="30" height="30" alt="" />{l.label[lang] || l.label.ja}<small>{list.filter((g) => playHist[g.route]).length} / {list.length}</small></h3>
             <div className="book-grid">
               {list.map((g) => (
                 <button key={g.route} type="button" className={playHist[g.route] ? 'is-got' : ''} aria-label={gameName(g, lang)} onClick={(e) => onPlay(g, e.currentTarget)}>
@@ -125,7 +125,7 @@ export function FamilyPanel({ lang, muted, onMute, onLang, onClose, onGo }) {
   return (
     <Sheet label={tt('family', lang)} onClose={onClose} className="ov-family">
       <X lang={lang} onClose={onClose} />
-      <h2><img src="/assets/ui/family.webp" width="52" height="52" alt="" />{tt('family', lang)}</h2>
+      <h2><img src="/home/ui/family.webp" width="52" height="52" alt="" />{tt('family', lang)}</h2>
       <div className="fam-row"><span>{tt('music', lang)}</span><button type="button" className="fam-sw" aria-pressed={!muted} onClick={onMute}><i />{muted ? tt('off', lang) : tt('on', lang)}</button></div>
       <div className="fam-lang" role="group" aria-label={tt('lang', lang)}><span>{tt('lang', lang)}</span><div>{LANGS.map(([k, n]) => <button key={k} type="button" lang={k} aria-pressed={lang === k} onClick={() => onLang(k)}>{n}</button>)}</div></div>
       <div className="fam-links">

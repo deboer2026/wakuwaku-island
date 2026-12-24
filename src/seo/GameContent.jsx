@@ -102,7 +102,7 @@ function PlayLock({ name }) {
         aria-label={`${name}のあそびかたを読む`}
         onClick={openInfo}
       >
-        <img src="/assets/ui/book.webp" width="26" height="26" alt="" />せつめい
+        <img src="/home/ui/book.webp" width="26" height="26" alt="" />せつめい
       </button>
     );
   }

@@ -19,8 +19,8 @@ const p = (o, lang) => o[lang] || o.ja;
 export default function SeaFloor({ lang, onGo }) {
   return (
     <section className="floor" aria-labelledby="floor-title">
-      <img className="floor-reef" src="/assets/sea/reef.webp" width="240" height="200" alt="" loading="lazy" />
-      <img className="floor-chest" src="/assets/sea/chest.webp" width="240" height="200" alt="" loading="lazy" />
+      <img className="floor-reef" src="/home/sea/reef.webp" width="240" height="200" alt="" loading="lazy" />
+      <img className="floor-chest" src="/home/sea/chest.webp" width="240" height="200" alt="" loading="lazy" />
       <div className="floor-in">
         <h2 id="floor-title">{p(T.title, lang)}</h2>
         <p className="lead">{p(T.lead, lang)}</p>
