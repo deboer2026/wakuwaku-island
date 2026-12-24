@@ -17,7 +17,7 @@ export default function MachiDukuri() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/machi_v8.html"
+          src="/games/machi_v9.html"
           title="わくわくまちづくり ゆめのしまタウン"
           allow="autoplay; fullscreen"
           allowFullScreen
