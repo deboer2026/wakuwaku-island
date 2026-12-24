@@ -3,6 +3,7 @@ import { getCoins, spendCoins } from '../utils/coins';
 import { unlockItem, isItemUnlocked } from '../utils/coins';
 import { SHOP_ITEMS } from '../utils/shopItems';
 import { spawnSparkles } from './kisekae/effects';
+import CoinIcon from './CoinIcon';
 import './Shop.css';
 
 const CAT_LABELS = {
@@ -37,21 +38,13 @@ export default function Shop({ isOpen, onClose, lang, onCoinsChange }) {
       onMouseDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}
       onTouchEnd={(ev)  => { if (ev.target === ev.currentTarget) onClose(); }}
     >
-      <div className="shop-panel">
+      <div className="shop-panel" role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Shop' : 'おみせ'}>
 
-        {/* ヘッダー */}
+        {/* ヘッダーとコイン残高 */}
         <div className="shop-hd">
-          <span className="shop-title">🛍️ ショップ</span>
-          <button className="shop-close-btn" onClick={onClose}>✕</button>
-        </div>
-
-        {/* コイン残高 */}
-        <div className="shop-balance">
-          <span className="shop-balance-icon">🪙</span>
-          <span className="shop-balance-num">{coins}</span>
-          <span className="shop-balance-label">
-            {lang === 'en' ? 'coins' : 'まい'}
-          </span>
+          <span className="shop-title">{{ ja: 'しまの おみせ', en: 'Island shop', zh: '小岛商店', ko: '섬 가게', es: 'Tienda de la isla' }[lang] || 'しまの おみせ'}</span>
+          <span className="shop-balance" aria-live="polite"><CoinIcon /><span className="shop-balance-num">{coins}</span></span>
+          <button className="shop-close-btn" onClick={onClose} aria-label={lang === 'en' ? 'Close' : 'とじる'}>✕</button>
         </div>
 
         {/* キャラタブ */}
@@ -93,11 +86,11 @@ export default function Shop({ isOpen, onClose, lang, onCoinsChange }) {
                     className="shop-item-price"
                     onClick={(e) => handleBuy(item, e)}
                   >
-                    🪙 {item.price}
+                    <CoinIcon /> {item.price}
                   </button>
                 ) : (
                   <div className="shop-item-broke">
-                    🪙 {item.price}
+                    <CoinIcon /> {item.price}
                     {' '}
                     <span style={{ fontSize: 9 }}>
                       {lang === 'en' ? 'need more' : 'コインがたりない'}

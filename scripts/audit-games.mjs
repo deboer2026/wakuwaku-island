@@ -157,18 +157,6 @@ function extractArrayObjects(text, declaration) {
   return objects;
 }
 
-function extractSvgKeys(text) {
-  const declarationIndex = text.indexOf('const GAME_SVGS');
-  if (declarationIndex < 0) return [];
-  const open = text.indexOf('{', declarationIndex);
-  const close = matchingDelimiter(text, open);
-  const object = text.slice(open + 1, close);
-  return allMatches(object, /^\s*([A-Za-z_$][\w$]*)\s*:/gm).map((match) => ({
-    key: match[1],
-    index: open + 1 + match.index,
-  }));
-}
-
 function extractApp(text, metaRoutes) {
   const imports = [
     ...allMatches(text, /^import\s+([A-Za-z_$][\w$]*)\s+from\s+['"]\.\/games\/([^'"]+)['"]/gm),
@@ -621,7 +609,7 @@ async function inspectHtml(file, text) {
 
 const metaFile = 'src/seo/gameMeta.js';
 const appFile = 'src/App.jsx';
-const topFile = 'src/pages/TopPage.jsx';
+const topFile = 'src/data/games.js';
 try { previousReport = JSON.parse(await read('reports/game-audit.json')); } catch { previousReport = null; }
 const [metaText, appText, topText] = await Promise.all([read(metaFile), read(appFile), read(topFile)]);
 
@@ -711,14 +699,12 @@ const topRoutes = new Set(topGames.map((game) => game.route).filter(Boolean));
 for (const route of metaRoutes) {
   if (!topRoutes.has(route)) issue('error', 'REGISTRY', topFile, 'gameMeta の正規ルートが GAMES に存在しません', { route });
 }
-const svgKeys = extractSvgKeys(topText);
-const svgKeySet = new Set(svgKeys.map((item) => item.key));
-const usedSvgKeys = new Set(topGames.map((game) => game.id).filter(Boolean));
+// トップの絵: 大(560px)と小(288px)が両方そろっているか
+const artFiles = new Set(await readdir(rel('public', 'art')));
 for (const game of topGames) {
-  if (game.id && !svgKeySet.has(game.id)) issue('error', 'REGISTRY', topFile, `GAMES から参照する SVG キー ${game.id} が GAME_SVGS にありません`, { route: game.route, text: topText, index: game.index });
-}
-for (const svg of svgKeys) {
-  if (!usedSvgKeys.has(svg.key)) issue('warning', 'REGISTRY', topFile, `GAME_SVGS のキー ${svg.key} はどのゲームからも使われていません`, { text: topText, index: svg.index });
+  for (const file of [`${game.route?.slice(1)}.webp`, `${game.route?.slice(1)}-s.webp`]) {
+    if (game.route && !artFiles.has(file)) issue('error', 'REGISTRY', topFile, `トップの絵 public/art/${file} がありません`, { route: game.route, text: topText, index: game.index });
+  }
 }
 
 const wrapperNames = (await readdir(rel('src', 'games'))).filter((name) => name.endsWith('.jsx')).sort();

@@ -30,7 +30,7 @@ npm run audit:games
 
 - `gameMeta.js`: ルート形式・重複、必須メタデータ、年齢範囲、既知カテゴリ
 - `App.jsx`: Route、`GAME_ROUTES`、正規ルートとエイリアス、ゲームラッパー import と利用関係
-- `TopPage.jsx`: `GAMES` の route・id・num・category、`GAME_SVGS` の参照整合性
+- `src/data/games.js`: `GAMES` の route・id・num・category、`public/art/<route>.webp`・`-s.webp` の有無
 - `src/games/*.jsx`: iframe の参照先、正規 route、ナビゲーション／ブリッジ hook、allow、sandbox
 - `public/games/*.html`: Canvas 絵文字、localStorage、WakuwakuBGM、戻る操作、safe-area、画面向き、基本 HTML
 

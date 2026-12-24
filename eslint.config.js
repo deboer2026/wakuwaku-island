@@ -38,8 +38,8 @@ export default defineConfig([
   // boundary is redesigned and regression-tested separately.
   {
     files: [
-      'src/components/IslandHero.jsx',
       'src/components/LoginBonus.jsx',
+      'src/components/home/HomeStage.jsx',
       'src/pages/TopPage.jsx',
     ],
     rules: {

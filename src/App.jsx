@@ -5,6 +5,7 @@ import GAME_META from './seo/gameMeta'
 import TopPage from './pages/TopPage'
 import { recordRecentGame } from './utils/recentGames'
 import { recordGamePlay } from './utils/playHistory'
+import { usePlaySession } from './utils/playSession'
 import { observeHomeBrowseNavigation } from './utils/homeBrowseReturn'
 import { handleGameAnalyticsMessage, isAnalyticsSuppressed, QA_MODE_CHANGE_EVENT, trackGameView, trackPageView } from './utils/analytics'
 
@@ -78,7 +79,7 @@ function RouteLoading() {
     <div
       role="status"
       aria-live="polite"
-      style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, color: '#fff', fontSize: 18, fontWeight: 800, textShadow: '0 2px 4px rgba(26, 105, 159, .35)' }}
+      style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, background: 'linear-gradient(180deg, #37bdf0, #0c5fb0)', color: '#fff', fontSize: 20, fontWeight: 900, textShadow: '0 2px 4px rgba(6, 40, 90, .4)' }}
     >
       よみこみ中…
     </div>
@@ -87,6 +88,7 @@ function RouteLoading() {
 
 function GameWithSEO({ route, children }) {
   const meta = GAME_META[route];
+  usePlaySession(route, meta);
   useEffect(() => {
     const game = { route, name: meta?.name || '', category: meta?.category || '' };
     const onMessage = (event) => handleGameAnalyticsMessage(event, {

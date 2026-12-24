@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import GAME_META from './gameMeta';
+import { artFor, GAME_BY_ROUTE } from '../data/games';
 import HomeChip from '../components/HomeChip';
 import './GameContent.css';
 
@@ -50,7 +51,7 @@ export default function GameContent({ route }) {
         <nav className="gc-related" aria-label="おなじジャンルのゲーム">
           <h2 className="gc-h2">おなじジャンルのゲーム</h2>
           <ul>
-            {related.map(([r, mm]) => <li key={r}><a href={r}>{mm.name}</a></li>)}
+            {related.map(([r, mm]) => <li key={r}><a href={r}>{GAME_BY_ROUTE[r] && <img src={artFor(GAME_BY_ROUTE[r], true)} width="288" height="288" alt="" loading="lazy" decoding="async" />}<span>{mm.name}</span></a></li>)}
           </ul>
         </nav>
       )}
@@ -101,7 +102,7 @@ function PlayLock({ name }) {
         aria-label={`${name}のあそびかたを読む`}
         onClick={openInfo}
       >
-        <span aria-hidden="true">📖</span>せつめい
+        <img src="/assets/ui/book.webp" width="26" height="26" alt="" />せつめい
       </button>
     );
   }
