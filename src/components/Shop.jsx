@@ -44,7 +44,7 @@ export default function Shop({ isOpen, onClose, lang, onCoinsChange }) {
         <div className="shop-hd">
           <span className="shop-title">{{ ja: 'しまの おみせ', en: 'Island shop', zh: '小岛商店', ko: '섬 가게', es: 'Tienda de la isla' }[lang] || 'しまの おみせ'}</span>
           <span className="shop-balance" aria-live="polite"><CoinIcon /><span className="shop-balance-num">{coins}</span></span>
-          <button className="shop-close-btn" onClick={onClose} aria-label={lang === 'en' ? 'Close' : 'とじる'}>✕</button>
+          <button className="shop-close-btn" autoFocus onClick={onClose} aria-label={lang === 'en' ? 'Close' : 'とじる'}>✕</button>
         </div>
 
         {/* キャラタブ */}

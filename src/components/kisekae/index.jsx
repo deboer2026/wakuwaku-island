@@ -483,7 +483,7 @@ export function KisekaePanel({ initialChara, onClose, kisekaeState, onStateChang
           <span className="ksk-panel-title">✨ きがえしよう！</span>
           <div className="ksk-panel-hd-right">
             <span className="ksk-panel-coins"><CoinIcon /> {coins}</span>
-            <button className="ksk-close-btn" onClick={onClose}>✕</button>
+            <button className="ksk-close-btn" autoFocus aria-label={lang === 'en' ? 'Close' : 'とじる'} onClick={onClose}>✕</button>
           </div>
         </div>
 

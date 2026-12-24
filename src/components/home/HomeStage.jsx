@@ -168,7 +168,9 @@ export default function HomeStage({
   useEffect(() => {
     let gone = false, api = null, idle = 0;
     const conn = navigator.connection;
-    if (conn?.saveData || /2g/.test(conn?.effectiveType || '')) return undefined;
+    let tooHeavy = false;
+    try { tooHeavy = sessionStorage.getItem('ww_island_still') === '1'; } catch { /* 読めない時は試す */ }
+    if (tooHeavy || conn?.saveData || /2g/.test(conn?.effectiveType || '')) return undefined;
     const insets = () => ({ top: (top.current?.getBoundingClientRect().bottom || 0) - (stage.current?.getBoundingClientRect().top || 0) - 6, bottom: (shelf.current?.offsetHeight || 0) - 12 });
     const begin = async () => {
       try {
@@ -179,6 +181,11 @@ export default function HomeStage({
           intro: !window.__wwIslandSeen,
           onReady: () => { setLive(true); window.__wwIslandSeen = true; },
           onLost: () => setLive(false),
+          keep: !!window.__WW_QA_TRACKING_DISABLED__,
+          onHeavy: () => { // 3Dが重すぎるPCなど: 次からも静止画にして、操作を軽く保つ
+            try { sessionStorage.setItem('ww_island_still', '1'); } catch { /* 次に開いた時にまた試す */ }
+            setLive(false); island.current = null; onIsland?.(null); const a = api; api = null; window.setTimeout(() => a?.destroy(), 900);
+          },
           onTouch: () => { talk.current = true; setTouched(true); },
           onPick: (id, at) => {
             if (id.startsWith('kart')) sfx('honk');
@@ -255,6 +262,16 @@ export default function HomeStage({
     const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
     window.addEventListener('gamepadconnected', on); on();
     return () => { window.removeEventListener('gamepadconnected', on); cancelAnimationFrame(raf); };
+  }, []);
+  /* PC: どこも選んでいない時も、左右の矢印とEnterで遊べる */
+  useEffect(() => {
+    const on = (e) => {
+      if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey || act.current.dimmed || document.querySelector('.ww-cur')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); talk.current = true; act.current.move(e.key === 'ArrowRight' ? 1 : -1); }
+      else if (e.key === 'Enter') { e.preventDefault(); act.current.play(); }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
   }, []);
   const onKey = (e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; talk.current = true; if (e.target.closest?.('.tabs')) shiftTab(d); else { move(d); rail.current.children[idxRef.current]?.focus({ preventScroll: true }); } }

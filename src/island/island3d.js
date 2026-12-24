@@ -111,6 +111,7 @@ export async function createIsland(host, opts = {}) {
   canvas.className = 'isl-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const floor = dpr >= 1.5 ? 1 : 0.6;
   renderer.setPixelRatio(dpr);
   renderer.autoClear = true;
   const scene = new THREE.Scene();
@@ -377,7 +378,7 @@ export async function createIsland(host, opts = {}) {
   }
 
   /* ── 毎フレーム ── */
-  let raf = 0, last = 0, time = 0, alive = true, running = false, visible = true, dirty = true, intro = opts.intro && !reduce ? 0 : 1, frames = 0, slow = 0;
+  let raf = 0, last = 0, time = 0, alive = true, running = false, visible = true, dirty = true, intro = opts.intro && !reduce ? 0 : 1, frames = 0, acc = 0, cnt = 0, heavy = 0;
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const angle = (a, b, k, dt) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * (1 - Math.exp(-k * dt)); };
   if (intro === 0) Object.assign(cur, { x: 0, y: 6, z: -4, yaw: -0.9, pitch: 0.2, dist: 62 });
@@ -457,6 +458,8 @@ export async function createIsland(host, opts = {}) {
   function frame(now) {
     raf = 0;
     if (!alive || !running) return;
+    // 120Hz や 144Hz の画面でも、描くのは毎秒60〜75回まで（ノートPCの熱と電池を守る）
+    if (frames > 1 && now - last < 12.5) { raf = requestAnimationFrame(frame); return; }
     const raw = (now - last) / 1000 || 0.016;
     last = now;
     const dt = Math.min(raw, 0.1);
@@ -464,9 +467,15 @@ export async function createIsland(host, opts = {}) {
     renderer.render(scene, camera);
     opts.onFrame?.(api);
     if (dirty) { dirty = false; opts.onReady?.(); }
-    // 重い端末では、絵の細かさを少しずつ下げる
+    // 重い端末では絵の細かさを下げ、それでも重ければ静止画の島に戻す
     frames++;
-    if (frames > 30 && raw < 0.3) { slow = slow * 0.95 + raw * 0.05; if (frames % 45 === 0 && slow > 0.024 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); renderer.setPixelRatio(dpr); resize(); slow = 0.016; } }
+    if (frames > 8) { acc += Math.min(raw, 1); cnt++; }
+    if (acc > 1.5 && cnt > 3) {
+      const avg = acc / cnt;
+      acc = cnt = 0;
+      if (avg > 0.024 && dpr > floor) { dpr = Math.max(floor, avg > 0.05 ? floor : dpr - 0.35); renderer.setPixelRatio(dpr); resize(); heavy = 0; }
+      else if (avg > 0.075) { if (++heavy >= 2 && !opts.keep) { running = false; opts.onHeavy?.(); return; } } else heavy = 0;
+    }
     raf = requestAnimationFrame(frame);
   }
   function run() { const want = alive && visible && !document.hidden && !paused; if (want && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } else if (!want && running) { running = false; cancelAnimationFrame(raf); } }

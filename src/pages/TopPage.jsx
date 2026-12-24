@@ -123,8 +123,15 @@ export default function TopPage() {
 
   const play = (game, node, context, extra = {}) => launchGame(navigate, game, node, { lang, context, ...extra });
   const playFromLibrary = (game, node, browse) => play(game, node, 'grid', { before: () => stageHomeBrowseReturn(location.key, game.route, browse) });
-  const close = () => { sfx('close'); setOpen(null); };
-  const show = (what) => { sfx('open'); setOpen(what); };
+  const backTo = useRef(null);
+  const close = () => { sfx('open'); setOpen(null); requestAnimationFrame(() => { if (backTo.current?.isConnected) backTo.current.focus({ preventScroll: true }); }); };
+  const show = (what) => { backTo.current = document.activeElement; sfx('open'); setOpen(what); };
+  useEffect(() => {
+    if (open !== 'dress' && open !== 'shop') return undefined;
+    const on = (e) => { if (e.key === 'Escape') setOpen(null); };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [open]);
 
   function toggleMute() {
     const next = !muted;
