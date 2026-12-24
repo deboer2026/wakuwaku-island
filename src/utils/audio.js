@@ -11,7 +11,8 @@ function _getCtx() {
 }
 
 // ===== State =====
-let isMuted = typeof localStorage !== 'undefined' && localStorage.getItem('wakuwaku_muted') === '1';
+let isMuted = false;
+try { isMuted = localStorage.getItem('wakuwaku_muted') === '1'; } catch { /* 保存を読めない環境では音ありで始める */ }
 
 // Active BGM loop descriptor
 // { steps, loopDuration, type, active, timeout }

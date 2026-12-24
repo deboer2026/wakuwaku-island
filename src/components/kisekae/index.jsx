@@ -1,3 +1,4 @@
+import CoinIcon from '../CoinIcon';
 import { useState, useEffect, useRef, useId } from 'react';
 import { CATS, KISEKAE_ITEMS, DEFAULT_KISEKAE, findKisekaeItem, getCategoryItems, isFieldOwned, triedKey, syncSpecialUnlocks } from './data';
 import { PrincessSVG, PrinceSVG } from './Character';
@@ -209,8 +210,8 @@ function PurchaseConfirm({ item, cat, chara, coins, lang, onBuy, onCancel, onPla
         <div className="ksk-buy-preview"><ItemSwatch chara={chara} cat={cat} item={item}/></div>
         <div className="ksk-buy-name">{item.name}</div>
         <div className="ksk-buy-coins-row">
-          <span className="ksk-buy-price">🪙 {item.price}</span>
-          <span className="ksk-buy-have">{lang === 'en' ? `You have 🪙${coins}` : `いま 🪙${coins}`}</span>
+          <span className="ksk-buy-price"><CoinIcon /> {item.price}</span>
+          <span className="ksk-buy-have">{lang === 'en' ? 'You have' : 'いま'} <CoinIcon /> {coins}</span>
         </div>
         {canBuy ? (
           <div className="ksk-buy-btns">
@@ -219,7 +220,7 @@ function PurchaseConfirm({ item, cat, chara, coins, lang, onBuy, onCancel, onPla
           </div>
         ) : (
           <>
-            <div className="ksk-buy-short">{lang === 'en' ? `Need 🪙${short} more` : `あと 🪙${short}`}</div>
+            <div className="ksk-buy-short">{lang === 'en' ? 'Need' : 'あと'} <CoinIcon /> {short}{lang === 'en' ? ' more' : ''}</div>
             <div className="ksk-buy-btns">
               <button className="ksk-buy-btn ksk-buy-btn--play" onClick={onPlayGames}>{lang === 'en' ? 'Play games' : 'ゲームで あそぶ'}</button>
               <button className="ksk-buy-btn ksk-buy-btn--no" onClick={onCancel}>{lang === 'en' ? 'Cancel' : 'やめる'}</button>
@@ -481,8 +482,8 @@ export function KisekaePanel({ initialChara, onClose, kisekaeState, onStateChang
         <div className="ksk-panel-hd">
           <span className="ksk-panel-title">✨ きがえしよう！</span>
           <div className="ksk-panel-hd-right">
-            <span className="ksk-panel-coins">🪙 {coins}</span>
-            <button className="ksk-close-btn" onClick={onClose}>✕</button>
+            <span className="ksk-panel-coins"><CoinIcon /> {coins}</span>
+            <button className="ksk-close-btn" autoFocus aria-label={lang === 'en' ? 'Close' : 'とじる'} onClick={onClose}>✕</button>
           </div>
         </div>
 
@@ -559,7 +560,7 @@ export function KisekaePanel({ initialChara, onClose, kisekaeState, onStateChang
                 {locked && !isSpecial && (
                   <span className="ksk-ib-lock">
                     <span className="ksk-ib-lock-icon" aria-hidden="true">🔒</span>
-                    <span className="ksk-ib-lock-price">🪙{item.price}</span>
+                    <span className="ksk-ib-lock-price"><CoinIcon />{item.price}</span>
                   </span>
                 )}
                 {locked && isSpecial && (

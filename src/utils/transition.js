@@ -1,156 +1,101 @@
-// src/utils/transition.js
-// ===== Screen transition effects =====
-import { trackGameSelect } from './analytics'
+/* 島 ⇄ ゲームの切り替え。絵がそのまま広がってゲームになり、
+   読み込みの待ち時間も同じ世界の中で見せる。 */
+import { trackGameSelect } from './analytics';
+import { artFor, gameName, landOf } from '../data/games';
+import { sfx, hush } from '../island/sfx';
 
-const STAR_EMOJIS = ['⭐', '🌟', '✨', '💫']
+const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let busy = false;
 
-/**
- * Top → Game transition: gold disc expands from click point + star burst (600ms)
- */
-export function transitionTo(navigate, path, cx, cy, analytics = {}) {
-  if (window._wwTransitioning) return
-  window._wwTransitioning = true
-  trackGameSelect({ route: path, ...analytics }, analytics.sourceContext || analytics.source_context || 'unknown')
+/* 島に帰った時、どの棚のどのゲームから始めたかを思い出す */
+export const homeMemory = { tab: null, route: null, from: null };
 
-  const x = cx ?? window.innerWidth / 2
-  const y = cy ?? window.innerHeight / 2
-  const w = window.innerWidth
-  const h = window.innerHeight
-  const maxDist = Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
+const el = (cls, parent, tag = 'div') => { const n = document.createElement(tag); n.className = cls; parent?.appendChild(n); return n; };
+const anim = (n, frames, o) => { try { return n.animate(frames, { fill: 'both', ...o }).finished.catch(() => {}); } catch { Object.assign(n.style, frames[frames.length - 1]); return wait(o.duration || 0); } };
 
-  const overlay = document.createElement('div')
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;'
-  document.body.appendChild(overlay)
-
-  // Gold disc that expands from click point to cover the screen
-  const DISC_SIZE = 8
-  const discScale = Math.ceil((maxDist * 2.5) / DISC_SIZE)
-  const disc = document.createElement('div')
-  disc.style.cssText =
-    `position:absolute;border-radius:50%;will-change:transform,opacity;` +
-    `background:radial-gradient(circle,#FFF176 0%,#FFE033 35%,#FF8C00 100%);` +
-    `width:${DISC_SIZE}px;height:${DISC_SIZE}px;` +
-    `left:${x - DISC_SIZE / 2}px;top:${y - DISC_SIZE / 2}px;` +
-    `--scale:${discScale};` +
-    `animation:ww-gold-expand 0.65s cubic-bezier(0.2,0.8,0.2,1) 0.05s both;`
-  overlay.appendChild(disc)
-
-  // Star particles burst outward from click point
-  const COUNT = 22
-  for (let i = 0; i < COUNT; i++) {
-    const angle = (i / COUNT) * Math.PI * 2
-    const dist = maxDist * (0.75 + Math.random() * 0.4)
-    const el = document.createElement('div')
-    el.style.cssText =
-      `position:absolute;pointer-events:none;will-change:transform,opacity;line-height:1;` +
-      `left:${x}px;top:${y}px;` +
-      `font-size:${(14 + Math.random() * 14).toFixed(0)}px;` +
-      `--dx:${(Math.cos(angle) * dist).toFixed(1)}px;` +
-      `--dy:${(Math.sin(angle) * dist).toFixed(1)}px;` +
-      `--rot:${(Math.random() * 360).toFixed(0)}deg;` +
-      `animation:ww-star-burst 0.55s cubic-bezier(0.25,0.46,0.45,0.94) ${(i * 0.018).toFixed(3)}s both;`
-    el.textContent = STAR_EMOJIS[i % STAR_EMOJIS.length]
-    overlay.appendChild(el)
-  }
-
-  setTimeout(() => {
-    navigate(path)
-    setTimeout(() => {
-      if (overlay.parentNode) overlay.remove()
-      window._wwTransitioning = false
-    }, 200)
-  }, 600)
+function gameReady() {
+  // ゲームの iframe が読み終わるまで（最大4秒）
+  const until = performance.now() + 4000;
+  return new Promise((resolve) => {
+    const look = () => {
+      const f = document.querySelector('.game-page iframe');
+      if (f) {
+        let done = false;
+        const ok = () => { if (!done) { done = true; setTimeout(resolve, 180); } };
+        try { if (f.contentDocument?.readyState === 'complete' && f.contentWindow.location.href !== 'about:blank') { ok(); return; } } catch { /* 読めない時は load を待つ */ }
+        f.addEventListener('load', ok, { once: true });
+        setTimeout(ok, Math.max(0, until - performance.now()));
+        return;
+      }
+      if (performance.now() > until || (document.querySelector('.game-page') && performance.now() > until - 2600)) { resolve(); return; }
+      setTimeout(look, 60);
+    };
+    look();
+  });
 }
 
-/**
- * Game → Top transition: blue wave rises from bottom (500ms)
- */
-export function transitionBack(navigate) {
-  if (window._wwTransitioning) return
-  window._wwTransitioning = true
+export async function launchGame(navigate, game, node, { lang = 'ja', context = 'unknown', tab = null, before } = {}) {
+  if (busy) return;
+  busy = true;
+  hush();
+  try { trackGameSelect({ route: game.route, name: gameName(game, lang), category: game.category }, context); } catch { /* 計測は遊びを止めない */ }
+  Object.assign(homeMemory, { tab, route: game.route, from: context });
+  const go = () => { before?.(); navigate(game.route); };
+  if (reduced() || !node?.getBoundingClientRect || !document.body.animate) { go(); busy = false; return; }
 
-  const overlay = document.createElement('div')
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;'
-  document.body.appendChild(overlay)
-
-  const wave = document.createElement('div')
-  wave.style.cssText =
-    'position:absolute;inset:0;will-change:transform;' +
-    'animation:ww-wave-rise 0.5s cubic-bezier(0.22,1,0.36,1) both;'
-  wave.innerHTML =
-    `<svg viewBox="0 0 200 40" preserveAspectRatio="none" ` +
-    `style="position:absolute;top:-36px;left:-1%;width:102%;height:40px;display:block;fill:#29b6f6;">` +
-    `<path d="M0,40 C40,5 80,30 120,12 C160,-5 180,28 200,40 Z"/></svg>` +
-    `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#29b6f6 0%,#0277bd 100%);"></div>`
-  overlay.appendChild(wave)
-
-  setTimeout(() => {
-    navigate('/')
-    setTimeout(() => {
-      if (overlay.parentNode) overlay.remove()
-      window._wwTransitioning = false
-    }, 200)
-  }, 500)
-}
-
-// Only the home launchpad uses this animation. Catalog and game return retain their effects.
-const HOME_RIPPLE_MS = 160;
-
-export function transitionHomeRipple(navigate, path, event, analytics = {}) {
-  if (window._wwTransitioning || window.location.pathname !== '/') return;
-  window._wwTransitioning = true;
-  const href = window.location.href;
-  const key = window.history.state?.key;
-  let ripple, timer = null, watching = false, done = false;
-  const abortEvents = ['popstate', 'hashchange', 'pagehide'];
-
-  function release() {
-    if (done) return;
-    done = true;
-    if (timer !== null) window.clearTimeout(timer);
-    if (watching) abortEvents.forEach(type => window.removeEventListener(type, release));
-    ripple?.remove();
-    window._wwTransitioning = false;
-  }
-
-  function finish() {
-    if (done) return;
-    try {
-      // A route change (including another history entry for the same URL) cancels the launch.
-      if (window.location.href === href && window.history.state?.key === key) navigate(path);
-    } finally {
-      release();
-    }
-  }
-
-  try { trackGameSelect({ route: path, ...analytics }, analytics.sourceContext || 'unknown'); }
-  catch { /* Telemetry must not block a game or hold the transition lock. */ }
-
-  if (!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !window.CSS?.supports?.('animation-name', 'ww-home-ripple') || !document.body) {
-    finish();
-    return;
-  }
-
+  sfx('launch');
+  const land = landOf(game), r = node.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  const o = el('ww-cur', document.body);
+  o.setAttribute('role', 'status');
+  o.style.setProperty('--c1', land.c1); o.style.setProperty('--c2', land.c2);
+  const bg = el('ww-cur-bg', o);
+  bg.style.backgroundImage = `url(${artFor(game, true)})`;
+  const card = el('ww-cur-card', o);
+  const img = el('', card, 'img');
+  img.alt = ''; img.src = node.querySelector?.('img')?.currentSrc || artFor(game, true);
+  const hi = new Image(); hi.onload = () => { img.src = hi.src; }; hi.src = artFor(game);
+  el('ww-cur-shine', card);
+  const name = el('ww-cur-name', o); name.textContent = gameName(game, lang);
+  const dots = el('ww-cur-dots', o); for (let i = 0; i < 3; i++) el('', dots, 'i');
+  const s = Math.min(W * 0.72, H * 0.46, 420), cx = W / 2, cy = H * 0.42;
+  Object.assign(card.style, { width: `${s}px`, height: `${s}px`, left: `${cx - s / 2}px`, top: `${cy - s / 2}px` });
+  name.style.top = `${cy + s / 2 + 22}px`; dots.style.top = `${cy + s / 2 + 40 + name.offsetHeight}px`;
+  const k = r.width / s, dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+  const px = `${(((r.left + r.width / 2) / W) * 100).toFixed(1)}% ${(((r.top + r.height / 2) / H) * 100).toFixed(1)}%`;
+  const t0 = performance.now();
   try {
-    const pointer = event?.detail > 0 && Number.isFinite(event.clientX) && Number.isFinite(event.clientY);
-    const bounds = pointer ? null : event?.currentTarget?.getBoundingClientRect();
-    const x = pointer ? event.clientX : bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2;
-    const y = pointer ? event.clientY : bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2;
-    ripple = document.createElement('span');
-    ripple.className = 'ww-home-ripple';
-    ripple.setAttribute('aria-hidden', 'true');
-    ripple.style.setProperty('--ww-ripple-x', `${x}px`);
-    ripple.style.setProperty('--ww-ripple-y', `${y}px`);
-    ripple.style.setProperty('--ww-ripple-duration', `${HOME_RIPPLE_MS}ms`);
-    document.body.appendChild(ripple);
-    watching = true;
-    abortEvents.forEach(type => window.addEventListener(type, release));
-    timer = window.setTimeout(finish, HOME_RIPPLE_MS);
-  } catch {
-    // Browsers with an incomplete animation/DOM implementation can launch without an effect.
-    finish();
+    anim(bg, [{ clipPath: `circle(0% at ${px})` }, { clipPath: `circle(150% at ${px})` }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)' });
+    anim(name, [{ opacity: 0, transform: 'translateY(18px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+    anim(dots, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 900 });
+    await anim(card, [{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: 'translate(0,-14px) scale(1.07)', offset: 0.72 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    go();
+    await gameReady();
+    await wait(Math.max(0, 1150 - (performance.now() - t0)));
+    anim(card, [{ transform: 'none', opacity: 1 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.5,0,.8,.6)' });
+    await anim(o, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 60, easing: 'ease-in' });
+  } finally {
+    o.remove();
+    busy = false;
+  }
+}
+
+/* ゲーム → 島: 波がさっと満ちて、引くと島に着いている */
+export async function returnHome(navigate, target = '/') {
+  if (busy) return;
+  if (reduced() || !document.body.animate) { navigate(target); return; }
+  busy = true;
+  sfx('home');
+  const o = el('ww-cur ww-cur--sea', document.body);
+  const w = el('ww-cur-wave', o);
+  w.innerHTML = '<svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40V22C40 4 70 4 110 20s70 16 110 0 70-16 110 0 50 12 70 4v16z" fill="#2fb9e6"/><path d="M0 40V30C40 14 70 14 110 28s70 14 110 0 70-14 110 0 50 10 70 4v8z" fill="#1690cf"/></svg>';
+  try {
+    await anim(w, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], { duration: 400, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    navigate(target);
+    await wait(260);
+    await anim(w, [{ transform: 'translateY(0)' }, { transform: 'translateY(110%)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.7,.4)' });
+  } finally {
+    o.remove();
+    busy = false;
   }
 }
