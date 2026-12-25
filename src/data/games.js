@@ -311,7 +311,7 @@ const SCHOOL_GAMES = [
     zh:{ name:'魔法迷宫', desc:'穿越三个世界\n拯救迷路的小精灵！' },
     ko:{ name:'마법의 미로', desc:'세 개의 세계를 지나\n길 잃은 요정을 구해요!' },
     es:{ name:'Laberinto Mágico', desc:'¡Recorre tres mundos y\nrescata a las hadas perdidas!' } },
-  { id:'g_houki', route:'/houki', icon:'🧹', num:11, color:'#ab47bc', stars:3, added:'2026-06-20', category:'レース',
+  { id:'g_houki', route:'/houki', artV:2, icon:'🧹', num:11, color:'#ab47bc', stars:3, added:'2026-06-20', category:'レース',
     ja:{ name:'まほうほうきGP', desc:'そらをとんでリングをくぐり\nタイムをのばそう！' },
     en:{ name:'Magic Broom GP',  desc:'Fly and pass through rings\nto extend your time!' },
     zh:{ name:'魔法扫帚GP',       desc:'飞行穿过光环\n延长时间！' },
