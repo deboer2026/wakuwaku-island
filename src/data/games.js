@@ -359,7 +359,7 @@ const SCHOOL_GAMES = [
     zh:{ name:'认识时钟',           desc:'和伙伴一起冒险一整天！\n读懂时钟继续前进！' },
     ko:{ name:'시계 읽기',          desc:'친구와 하루를 모험!\n시계를 읽고 나아가요!' },
     es:{ name:'Lectura del Reloj',  desc:'¡Una aventura de todo el día!\n¡Lee el reloj y avanza!' } },
-  { id:'g_katakana', route:'/katakana-asobi', icon:'🔤', num:15, color:'#29B6F6', stars:3, added:'2026-07-03', category:'がくしゅう',
+  { id:'g_katakana', route:'/katakana-asobi', artV:2, icon:'🔤', num:15, color:'#29B6F6', stars:3, added:'2026-07-03', category:'がくしゅう',
     ja:{ name:'カタカナブリッジ3D',     desc:'ことばが ほんものに なる！\nしりとりも あるよ' },
     en:{ name:'Katakana Bridge 3D',     desc:'Words come to life!\nWord chains, too!' },
     zh:{ name:'片假名大桥3D',           desc:'单词变成真的东西！\n还能玩接龙！' },
@@ -413,7 +413,8 @@ export function isNewGame(game, now = Date.now()) {
   return Number.isFinite(t) && now - t < 30 * DAY && now >= t;
 }
 
-export const artFor = (game, small) => `/art/${game.route.slice(1)}${small ? '-s' : ''}.webp`;
+/* 絵は1週間キャッシュされる。同じ名前で差しかえた時は、そのゲームの artV を1つ上げる。 */
+export const artFor = (game, small) => `/art/${game.route.slice(1)}${small ? '-s' : ''}.webp${game.artV ? `?v=${game.artV}` : ''}`;
 export const gameName = (game, lang) => (game[lang] || game.ja).name;
 
 export function ageText(game, lang) {
