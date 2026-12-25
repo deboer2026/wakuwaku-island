@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AGE_FILTERS, LAND_LIST, ageText, artFor, gameName, isNewGame, landOf } from '../../data/games';
 import { sfx } from '../../island/sfx';
+import { matchesGame, queryText } from '../../utils/gameSearch';
 
 const T = {
   heading:  { ja: 'ぜんぶの ゲーム', en: 'All games', zh: '所有游戏', ko: '모든 게임', es: 'Todos los juegos' },
@@ -10,6 +11,7 @@ const T = {
   zukan:    { ja: 'スタンプ', en: 'Stamps', zh: '印章', ko: '스탬프', es: 'Sellos' },
   playBy:   { ja: 'あそびかたで えらぶ', en: 'Choose by play style', zh: '按玩法选择', ko: '놀이 방법으로 고르기', es: 'Elige por tipo de juego' },
   filterBy: { ja: '年齢・新着・あそんだゲーム', en: 'Age, new games & play history', zh: '年龄、新游戏与游玩记录', ko: '연령, 새 게임, 플레이 기록', es: 'Edad, novedades e historial' },
+  search:   { ja: 'なまえで さがす', en: 'Search by name', zh: '按名称搜索', ko: '이름으로 찾기', es: 'Buscar por nombre' },
   all:      { ja: 'ぜんぶ', en: 'All', zh: '全部', ko: '전체', es: 'Todos' },
   isNew:    { ja: 'あたらしい', en: 'New', zh: '新作', ko: '새로운', es: 'Nuevo' },
   played:   { ja: 'あそんだ', en: 'Played', zh: '玩过', ko: '플레이함', es: 'Jugado' },
@@ -22,6 +24,9 @@ const BUBBLES = [[6, 18, 13], [17, 10, 19], [31, 26, 16], [46, 12, 22], [58, 20,
 export default function Library({ lang, games, playHist, ready, initial, onSelection, onPlay, onRoulette, onZukan }) {
   const [cat, setCat] = useState(initial?.catKey ?? 'all');
   const [sub, setSub] = useState(initial?.subKey ?? 'all');
+  /* 日本語入力の変換中も、かなになった所までで絞りこむ */
+  const [word, setWord] = useState({ text: initial?.text ?? '', composing: false });
+  const query = queryText(word.text, word.composing);
   const subs = [
     { key: 'all', label: T.all, match: () => true },
     { key: 'new', label: T.isNew, match: (g) => isNewGame(g) },
@@ -30,7 +35,7 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
   ];
   const cats = [{ key: 'all', label: T.all, match: () => true }, ...LAND_LIST];
   const inCat = cats.find((x) => x.key === cat) || cats[0], inSub = subs.find((x) => x.key === sub) || subs[0];
-  const list = games.filter((g) => inCat.match(g) && inSub.match(g));
+  const list = games.filter((g) => inCat.match(g) && inSub.match(g) && matchesGame(g, query));
   const pick = (c, s) => { setCat(c); setSub(s); onSelection?.(c, s); sfx('tick', 3); };
 
   return (
@@ -50,6 +55,13 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
         <div className="lib-row" role="group" aria-label={tt(lang, 'filterBy')}>
           {subs.map((s) => <button key={s.key} type="button" className="lib-chip" aria-pressed={sub === s.key} onClick={() => pick(cat, s.key)}>{s.label[lang] || s.label.ja}</button>)}
         </div>
+        <input
+          type="search" className="lib-search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck="false" maxLength={30}
+          aria-label={tt(lang, 'search')} placeholder={tt(lang, 'search')} value={word.text}
+          onChange={(e) => setWord({ text: e.target.value, composing: Boolean(e.nativeEvent.isComposing) })}
+          onCompositionEnd={(e) => setWord({ text: e.currentTarget.value, composing: false })}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) e.currentTarget.blur(); }}
+        />
         <div className="lib-fun">
           <button type="button" onClick={onRoulette}><img src="/home/ui/dice.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'roulette')}</button>
           <button type="button" onClick={onZukan}><img src="/home/ui/book.webp" width="46" height="46" alt="" loading="lazy" />{tt(lang, 'zukan')}</button>
@@ -60,7 +72,7 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
               <a key={g.route} href={g.route} className="card" style={{ '--c1': land.c1, '--c2': land.c2 }} onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                 e.preventDefault();
-                onPlay(g, e.currentTarget.querySelector('.tile-art'), { catKey: cat, subKey: sub, y: window.scrollY, cardTop: e.currentTarget.getBoundingClientRect().top });
+                onPlay(g, e.currentTarget.querySelector('.tile-art'), { catKey: cat, subKey: sub, text: word.text, y: window.scrollY, cardTop: e.currentTarget.getBoundingClientRect().top });
               }}>
                 <span className="tile-art">
                   <img src={artFor(g, true)} width="288" height="288" alt="" loading="lazy" decoding="async" />
