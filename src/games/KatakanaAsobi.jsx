@@ -17,8 +17,8 @@ export default function KatakanaAsobi() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/shiritori_bridge_v1.html"
-          title="しりとりブリッジ3D"
+          src="/games/shiritori_bridge_v2.html"
+          title="カタカナブリッジ3D"
           allow="autoplay; fullscreen"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"

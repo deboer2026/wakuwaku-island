@@ -52,7 +52,7 @@ const MAP = [
   ['/kart', 'animal_kart_v7.html'],
   ['/katachi', 'katachi_awase_v1.html'],
   ['/katachi-awase', 'katachi_awase_v1.html'],
-  ['/katakana-asobi', 'katakana_asobi_v1.html'],
+  ['/katakana-asobi', 'shiritori_bridge_v2.html'],
   ['/kazu', 'kazu_asobi_v3.html'],
   ['/kazu-asobi', 'kazu_asobi_v3.html'],
   ['/kokki', 'flag_quiz_v2.html'],
