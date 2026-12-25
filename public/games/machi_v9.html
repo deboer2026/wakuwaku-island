@@ -1711,9 +1711,12 @@ function capePlan(d,o){
   return list; }
 /* ひかえ。前の ひかえは 上書きしない（3つめだけ 入れかえる）。書けたことを 読んで 確かめる */
 function keepBak(t){ try{ for(let i=1;i<4;i++){ const k=SAVE_KEY+'_bak'+(i>1?i:''), v=SAFE_LS.getItem(k); if(v===t) return true; if(v&&i<3) continue; SAFE_LS.setItem(k,t); return SAFE_LS.getItem(k)===t; } }catch{ /* いっぱいで 書けない */ } return false; }
-function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9); if(r&&r.m8&&(!hasTown(r)||r.m8>=CAPE_OK&&!r.cq)) return r; const o=get(OLD_KEY,8);
-  if(r&&(hasTown(r)||!o)){ capeList=capePlan(r,o); if(r.m8<CAPE_OK){ if(capeList.length) capeAsk=saveHold=true; else r.m8=CAPE_OK; } return r; }
-  if(o) fromOld=true; return o||r; }
+function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9);
+  /* 読める v9の 保存が あれば、空の まちでも それが いちばん。v8で うめない。空なら 引き継いだ町では ないので、角も きかない */
+  if(r&&!hasTown(r)){ r.m8=CAPE_OK; saveHold=true; return r; }
+  if(r&&r.m8>=CAPE_OK&&!r.cq) return r; const o=get(OLD_KEY,8);
+  if(r){ capeList=capePlan(r,o); if(r.m8<CAPE_OK){ if(capeList.length) capeAsk=saveHold=true; else r.m8=CAPE_OK; } return r; }
+  if(o) fromOld=true; return o; }
 /* きいてから 足せる 角：ひらいている しまの、いま 空いている ところだけ */
 const capeOpen=()=>capeList.filter(([k])=>{ const q=k.split(','); return canBuildAt(+q[0],+q[1]); });
 /* 家の人数ぶん、住民を わりあてる */
@@ -2197,10 +2200,11 @@ function loop(now){ requestAnimationFrame(loop); if(hidden) return; const ms=now
 function leaveGame(){ if(mode!=='title') bankCoins(); saveState(); }
 let titleA=0;
 function titleCam(dt){ titleA+=dt; cam.yaw=Math.sin(titleA*.07)*.55; cam.tx=0; cam.tz=1.5; const wide=camera.aspect>1; cam.dist=(zoneRise.slice(1).some(r=>r>0)?(wide?56:40):(wide?44:23))+Math.sin(titleA*.11)*1.5; cam.pitch=wide?.30:.27; }
-function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(capeAsk&&!capeOpen().length) capeAsk=saveHold=false; /* まだ ひらいていない しまの 角だけ。ひらいてから きく */ if(capeAsk) queue(d=>later(1.4,()=>{ askDone=d; askCape(); })); const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length&&!saveHold) welcomeBack(mins); saveState(); if(!saveHold) checkChapter(); }); }
+function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=emptyTown||freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(capeAsk&&!capeOpen().length) capeAsk=saveHold=false; /* まだ ひらいていない しまの 角だけ。ひらいてから きく */ if(capeAsk) queue(d=>later(1.4,()=>{ askDone=d; askCape(); })); const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length&&!saveHold) welcomeBack(mins); saveState(); if(!saveHold) checkChapter(); }); }
 function townCenter(){ let x=0,z=0,n=0; for(const k in objs){ x+=objs[k].x;z+=objs[k].z;n++; } return n?[x/n,z/n]:[0,0]; }
+let emptyTown=null;
 (function init(){
-  S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave) S=demoTown(); assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
+  S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave){ emptyTown=S; S=demoTown(); } /* 空の まちは、題名の あいだだけ 見本を 見せる */ assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
   tier=guessTier(); Q=TIERS[tier]; mkShadowMap(); allMats.forEach(m=>{ if(m.defines.TAPS!==undefined) m.defines.TAPS=Q.taps; }); resize(); drawIcons(); updateSky(); loadTown(); if(!hasSave) hour=9;
   U.uCloud.value=.06; lastT=performance.now(); simulate(.016); titleCam(.01); updateCam(.016); draw(); draw();
   { const gl=renderer.getContext(); if(!gl.isContextLost()&&renderer.info.programs.some(p=>p.program&&!gl.getProgramParameter(p.program,gl.LINK_STATUS))){ showFatal(); throw new Error('shader link failed'); } }
