@@ -28,6 +28,9 @@ const FamilyPanel = lazy(() => import('../components/home/Overlays').then((m) =>
 const COIN_WORD = { ja: 'コイン', en: 'coins', zh: '金币', ko: '코인', es: 'monedas' };
 const TOUR_DONE = { ja: 'きょうの３つ できた！', en: "Today's three: done!", zh: '今天的三个完成了！', ko: '오늘의 세 가지 완성!', es: '¡Los tres de hoy, listos!' };
 
+/* さわられたら、位置合わせをやめて本人の操作にまかせる */
+const TOUCH = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
+
 /* 並びはページを開くたびに変わり、ゲームから戻った時は同じ並びのまま */
 let orderCache = null;
 function shuffled(list) {
@@ -108,17 +111,26 @@ export default function TopPage() {
   /* 一覧から遊んで戻った時は、同じ場所・同じ絞りこみへ */
   useEffect(() => {
     if (!browseReturn || restored.current || browseReturn.homeKey !== location.key || !ready) return undefined;
-    const frame = requestAnimationFrame(() => {
+    /* 画面の外の絵は高さが見積もりなので、近くが描かれるたびに位置がずれる。落ち着くまで数コマ合わせ直す */
+    let frame = 0, calm = 0, left = 30;
+    const align = () => {
       const list = document.getElementById('games');
       if (!list) return;
       const link = [...list.querySelectorAll('a[href]')].find((n) => n.getAttribute('href') === browseReturn.route);
-      const top = link ? window.scrollY + link.getBoundingClientRect().top - browseReturn.cardTop : browseReturn.y;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
-      (link || list).focus({ preventScroll: true });
-      restored.current = true;
-      consumeHomeBrowseReturn(browseReturn);
-    });
-    return () => cancelAnimationFrame(frame);
+      const gap = link ? link.getBoundingClientRect().top - browseReturn.cardTop : browseReturn.y - window.scrollY;
+      if (Math.abs(gap) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + gap), behavior: 'instant' });
+      if (!restored.current) {
+        (link || list).focus({ preventScroll: true });
+        restored.current = true;
+        consumeHomeBrowseReturn(browseReturn);
+      }
+      calm = Math.abs(gap) > 1 ? 0 : calm + 1;
+      if (calm < 6 && --left > 0) frame = requestAnimationFrame(align); else stop();
+    };
+    const stop = () => { cancelAnimationFrame(frame); TOUCH.forEach((k) => window.removeEventListener(k, stop, true)); };
+    TOUCH.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    frame = requestAnimationFrame(align);
+    return stop;
   }, [browseReturn, ready, location.key]);
 
   const play = (game, node, context, extra = {}) => launchGame(navigate, game, node, { lang, context, ...extra });

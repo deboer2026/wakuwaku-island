@@ -1275,7 +1275,10 @@ const zoneRise=[1,0,0,0,0];   // 0=海の底 1=うかんだ
 const PROF=[[-34,-7.5],[-16,-4.4],[-6,-1.7],[-2,-.55],[0,0],[2.4,.62],[3.6,1.35],[4.6,1.68],[7,1.78],[60,1.78]];
 function prof(t){ if(t<=PROF[0][0]) return PROF[0][1]; for(let i=1;i<PROF.length;i++) if(t<PROF[i][0]){ const a=PROF[i-1],b=PROF[i]; return lerp(a[1],b[1],sstepS((t-a[0])/(b[0]-a[0]))); } return 1.78; }
 const sstepS=t=>t*.55+.45*(t*t*(3-2*t));
-function zoneT(i,x,z){ const b=ZBOX[i], m=4.4, r=i===0?13:12; const qx=Math.abs(x-b[0])-(b[2]+m-r), qz=Math.abs(z-b[1])-(b[3]+m-r);
+/* まるい角で 海に かかっていた 11マス。ここも 陸に して、24×24の どのマスにも 置けるようにする */
+const CAPE=[[[8,8],[15,8],[8,15],[15,15]],[[0,16],[23,16]],[[0,7],[23,7]],[[7,15]],[[16,15],[23,15]]];
+function zoneT(i,x,z){ let t=zoneT0(i,x,z); for(const c of CAPE[i]) t=Math.max(t,5-Math.hypot(Math.max(Math.abs(x-gx2x(c[0]))-1.7,0),Math.max(Math.abs(z-gx2x(c[1]))-1.7,0))); return t; }
+function zoneT0(i,x,z){ const b=ZBOX[i], m=4.4, r=i===0?13:12; const qx=Math.abs(x-b[0])-(b[2]+m-r), qz=Math.abs(z-b[1])-(b[3]+m-r);
   const d=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;
   return -d+1.25*Math.sin(x*.21+i)*Math.cos(z*.17+i*2)+.6*Math.sin(z*.43+x*.11); }
 function hillAt(x,z){ let h=.16*Math.sin(x*.13)*Math.cos(z*.11); const r=Math.hypot(x-33,(z-0)*1.05); h+=2.9*Math.pow(Math.max(0,Math.cos(Math.min(r/19,1)*Math.PI/2)),2)*zoneRise[4]; const r2=Math.hypot(x+30,z+34); h+=1.6*Math.pow(Math.max(0,Math.cos(Math.min(r2/17,1)*Math.PI/2)),2)*zoneRise[2]; return h; }
@@ -1285,7 +1288,6 @@ function rawHeight(x,z){ let h=-7.5; const K=.5; for(let i=0;i<5;i++){ if(zoneRi
 /* 建物の下は たいらに する */
 const flat={}; // tileKey → 高さ
 function heightAt(x,z){ let h=rawHeight(x,z); const gx=x2gx(x),gy=x2gx(z); if(inGrid(gx,gy)){ const f=flat[tileKey(gx,gy)]; if(f!==undefined){ const d=Math.max(Math.abs(x-gx2x(gx)),Math.abs(z-gx2x(gy))); h=lerp(f,h,sstep(1.75,2.0,d)); } } return h; }
-/* 海ぎわの まるい角は 建てられない（v8の町は となりへ ひっこす） */
 function tileLand(gx,gy){ const x=gx2x(gx),z=gx2x(gy); let t=-99; for(let i=0;i<5;i++) t=Math.max(t,zoneT(i,x,z)); return t>4.2; }
 
 /* ---- 地面の地図：道・ひろば・土 ／ かげり・あかり・草 ---- */
@@ -1665,12 +1667,12 @@ function countAll(s){ let n=0; for(const k in s.tiles){ const b=BMAP[s.tiles[k]]
 function countCat(s,c){ let n=0; for(const k in s.tiles){ const b=BMAP[s.tiles[k]]; if(b&&b.cat===c) n++; } return n; }
 function countId(s,id){ let n=0; for(const k in s.tiles) if(s.tiles[k]===id) n++; return n; }
 let S=null, hasSave=false, fromOld=false;
-function freshState(){ return {v:9,tiles:{},seen:{},chapter:0,unlocked:[true,false,false,false,false],veg:0,harvested:0,questsDone:0,hat:'crown',color:'pink',folk:[],hearts:{},free:3,last:Date.now(),fest:0,crops:{},hour:8.6,plays:0,tut:0}; }
+function freshState(){ return {v:9,tiles:{},seen:{},chapter:0,unlocked:[true,false,false,false,false],veg:0,harvested:0,questsDone:0,hat:'crown',color:'pink',folk:[],hearts:{},free:3,last:Date.now(),fest:0,crops:{},hour:8.6,plays:0,tut:0,m8:1}; }
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const cnt=(v,max)=>{ const n=Math.floor(Number(v)); return Number.isFinite(n)&&n>0?Math.min(n,max):0; };
-/* こわれた データでも 白い画面に ならないよう、1つずつ 確かめて 読む */
-function cleanTiles(raw){ const t={}, moved=[]; if(isObj(raw)) for(const k in raw){ const id=raw[k]; if(typeof id!=='string'||!BMAP[id]) continue; const p=String(k).split(','); if(p.length!==2) continue; const x=parseInt(p[0],10),y=parseInt(p[1],10); if(!Number.isInteger(x)||!Number.isInteger(y)||!inGrid(x,y)) continue; if(!tileLand(x,y)) moved.push([x,y,id]); else t[tileKey(x,y)]=id; }
-  for(const [x,y,id] of moved){ let best=null,bd=1e9; for(let j=0;j<G;j++) for(let i=0;i<G;i++){ if(t[tileKey(i,j)]||!tileLand(i,j)||zoneOf(i,j)!==zoneOf(x,y)) continue; const d=(i-x)*(i-x)+(j-y)*(j-y); if(d<bd){bd=d;best=tileKey(i,j);} } if(best) t[best]=id; } return t; }
+/* こわれた データでも 白い画面に ならないよう、1つずつ 確かめて 読む。置いた場所は 変えない */
+function cleanTiles(raw){ const t={}; if(isObj(raw)) for(const k in raw){ const id=raw[k]; if(typeof id!=='string'||!BMAP[id]) continue; const p=String(k).split(','); if(p.length!==2) continue; const x=parseInt(p[0],10),y=parseInt(p[1],10); if(!Number.isInteger(x)||!Number.isInteger(y)||!inGrid(x,y)) continue; t[tileKey(x,y)]=id; } return t; }
+const hasTown=s=>Object.keys(s.tiles).length>0||s.chapter>0; // みちだけの まちも まち
 function readState(raw,ver){
   if(!isObj(raw)||raw.v!==ver) return null; const f=freshState(), d=freshState();
   d.chapter=cnt(raw.chapter,CHAPTERS.length); d.tiles=cleanTiles(raw.tiles); d.veg=cnt(raw.veg,99999); d.harvested=cnt(raw.harvested,99999); d.questsDone=cnt(raw.questsDone,99999);
@@ -1678,11 +1680,21 @@ function readState(raw,ver){
   if(isObj(raw.seen)) for(const k in raw.seen) if(BMAP[k]||FMAP[k]) d.seen[k]=1; for(const k in d.tiles) d.seen[d.tiles[k]]=1;
   if(Array.isArray(raw.unlocked)) raw.unlocked.slice(0,5).forEach((v,i)=>{ d.unlocked[i]=!!v; }); for(let i=0;i<5;i++) if(i<=d.chapter) d.unlocked[i]=true; for(const k in d.tiles){ const p=k.split(','); d.unlocked[zoneOf(+p[0],+p[1])]=true; }
   const now=Date.now(); const lt=Number(ver===9?raw.last:raw.lastIncome); d.last=Number.isFinite(lt)&&lt>0&&lt<=now+6e4?lt:now;
-  if(ver===9){ d.free=cnt(raw.free,3); d.fest=cnt(raw.fest,99); d.plays=cnt(raw.plays,1e6); d.tut=cnt(raw.tut,9); const h=Number(raw.hour); d.hour=Number.isFinite(h)&&h>=0&&h<24?h:9; if(isObj(raw.hearts)) for(const k in raw.hearts) if(FMAP[k]) d.hearts[k]=cnt(raw.hearts[k],999); if(isObj(raw.crops)) for(const k in raw.crops) if(d.tiles[k]==='farm'){ const c=Number(raw.crops[k]); if(Number.isFinite(c)&&c<=now+6e4) d.crops[k]=c; }
+  if(ver===9){ d.m8=raw.m8?1:0; d.free=cnt(raw.free,3); d.fest=cnt(raw.fest,99); d.plays=cnt(raw.plays,1e6); d.tut=Math.max(cnt(raw.tut,9),d.chapter?3:0); const h=Number(raw.hour); d.hour=Number.isFinite(h)&&h>=0&&h<24?h:9; if(isObj(raw.hearts)) for(const k in raw.hearts) if(FMAP[k]) d.hearts[k]=cnt(raw.hearts[k],999); if(isObj(raw.crops)) for(const k in raw.crops) if(d.tiles[k]==='farm'){ const c=Number(raw.crops[k]); if(Number.isFinite(c)&&c<=now+6e4) d.crops[k]=c; }
     if(Array.isArray(raw.folk)){ const used={}; raw.folk.forEach(r=>{ if(isObj(r)&&FMAP[r.id]&&!used[r.id]&&d.tiles[r.home]&&BMAP[d.tiles[r.home]].pop>0){ used[r.id]=1; d.folk.push({id:r.id,home:r.home}); } }); } }
-  else { d.free=0; d.last=now; d.tut=countAll(d)>=3?9:0; if(!countCat(d,'house')) d.free=1; d.hour=8.6; }
+  else { let room=0; for(let y=8;y<16;y++) for(let x=8;x<16;x++) if(!d.tiles[tileKey(x,y)]) room++; d.last=now; d.tut=countAll(d)>=3||d.chapter>0||!room?9:0; d.free=countCat(d,'house')?0:d.tut||countAll(d)?1:3; d.hour=8.6; }
   return d; }
-function loadState(){ let r=null; try{ const t=SAFE_LS.getItem(SAVE_KEY); if(t) r=readState(JSON.parse(t),9); }catch{ r=null; } if(r) return r; try{ const t=SAFE_LS.getItem(OLD_KEY); if(t){ r=readState(JSON.parse(t),8); if(r) fromOld=true; } }catch{ r=null; } return r; }
+/* さいしょの v9は、v8の 角11マス（CAPE）を 近くの 空きへ 動かし、空きが なければ 落としていた。
+   v8の 元データから 同じ計算を やりなおし、今の町の 空いている 角にだけ もどす。あとから 建てた ものは さわらない */
+let restored=0;
+function restoreCapes(d,o){
+  if(!o||!(countAll(o)>0||o.chapter>0)||d.chapter<o.chapter||d.harvested<o.harvested||d.questsDone<o.questsDone) return 0; // v8から 引き継いだ町だけ
+  const cape={}; CAPE.forEach(z=>z.forEach(c=>{ cape[tileKey(c[0],c[1])]=1; })); const t={}, off=[]; for(const k in o.tiles) if(cape[k]) off.push(k); else t[k]=1; for(const q in o.seen) if(!d.seen[q]&&!off.some(k=>o.tiles[k]===q)) return 0; let n=0;
+  for(const k of off){ const [x,y]=k.split(',').map(Number), id=o.tiles[k]; let best=null,bd=1e9; for(let j=0;j<G;j++) for(let i=0;i<G;i++){ const q=tileKey(i,j); if(t[q]||cape[q]||zoneOf(i,j)!==zoneOf(x,y)) continue; const e=(i-x)*(i-x)+(j-y)*(j-y); if(e<bd){ bd=e; best=q; } } if(best) t[best]=1;
+    if(!d.tiles[k]&&(!best||BMAP[id].cat==='road')){ d.tiles[k]=id; d.unlocked[zoneOf(x,y)]=true; n++; } } return n; }
+function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9); if(r&&r.m8) return r; const o=get(OLD_KEY,8);
+  if(r&&(hasTown(r)||!o)){ r.m8=1; restored=restoreCapes(r,o); if(restored) try{ SAFE_LS.setItem(SAVE_KEY+'_bak',SAFE_LS.getItem(SAVE_KEY)); }catch{ /* ひかえが とれなくても 遊べる */ } return r; }
+  if(o) fromOld=true; return o||r; }
 /* 家の人数ぶん、住民を わりあてる */
 function vacancy(k){ const b=BMAP[S.tiles[k]]; return b&&b.pop?b.pop-S.folk.filter(f=>f.home===k).length:0; }
 function nextFolk(){ const used={}; S.folk.forEach(f=>used[f.id]=1); return FOLK.find(f=>!used[f.id])||null; }
@@ -2154,10 +2166,10 @@ function loop(now){ requestAnimationFrame(loop); if(hidden) return; const ms=now
 function leaveGame(){ if(mode!=='title') bankCoins(); saveState(); }
 let titleA=0;
 function titleCam(dt){ titleA+=dt; cam.yaw=Math.sin(titleA*.07)*.55; cam.tx=0; cam.tz=1.5; const wide=camera.aspect>1; cam.dist=(zoneRise.slice(1).some(r=>r>0)?(wide?56:40):(wide?44:23))+Math.sin(titleA*.11)*1.5; cam.pitch=wide?.30:.27; }
-function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ')); fromOld=false; } else if(st&&mins>30&&folks.length) welcomeBack(mins); saveState(); checkChapter(); }); }
+function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(restored){ queue(d=>{ UI.big('','おかえり！','しまの かどが ひろがって、\nきえていた ところが もどったよ'); later(3.6,d); }); restored=0; } const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length) welcomeBack(mins); saveState(); checkChapter(); }); }
 function townCenter(){ let x=0,z=0,n=0; for(const k in objs){ x+=objs[k].x;z+=objs[k].z;n++; } return n?[x/n,z/n]:[0,0]; }
 (function init(){
-  S=loadState(); hasSave=!!S&&(countAll(S)>0||S.chapter>0); if(!hasSave) S=demoTown(); assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
+  S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave) S=demoTown(); assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
   tier=guessTier(); Q=TIERS[tier]; mkShadowMap(); allMats.forEach(m=>{ if(m.defines.TAPS!==undefined) m.defines.TAPS=Q.taps; }); resize(); drawIcons(); updateSky(); loadTown(); if(!hasSave) hour=9;
   U.uCloud.value=.06; lastT=performance.now(); simulate(.016); titleCam(.01); updateCam(.016); draw(); draw();
   { const gl=renderer.getContext(); if(!gl.isContextLost()&&renderer.info.programs.some(p=>p.program&&!gl.getProgramParameter(p.program,gl.LINK_STATUS))){ showFatal(); throw new Error('shader link failed'); } }
