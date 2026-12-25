@@ -1694,31 +1694,25 @@ function readState(raw,ver){
   else { let room=0; for(let y=8;y<16;y++) for(let x=8;x<16;x++) if(!d.tiles[tileKey(x,y)]) room++; d.last=now; d.tut=countAll(d)>=3||d.chapter>0||!room?9:0; d.free=countCat(d,'house')?0:d.tut||countAll(d)?1:3; d.hour=8.6; }
   return d; }
 /* さいしょの v9は、v8の 角11マス（CAPE）を 近くの 空きへ 動かし、空きが なければ 落としていた。
-   v8の 元データで 同じ計算を やりなおし、できた町と 今の町を 1マスずつ くらべる。
-   ・1マスも ちがわなければ、引き継いだ町だと 言い切れる（sure）。落とした 角だけ もどす
-   ・1マスでも ちがえば、別の町かも しれない。勝手に まぜず、遊ぶ人に きく
-   ・近くへ 動かした 物は もう 町に ある。二重に なるので 足さない
-   もどす前に かならず ひかえを とる。とれなければ 町を 変えない。v8の データは 読むだけ */
-let restored=0, capeMsg='', capeList=[], saveHold=false; // saveHold：たしかめが おわるまで、自動では 保存を 書きかえない
+   v8の 元データで 同じ計算を やりなおし、本当に 消えた 角だけを 見つける（近くへ 動いた 物は もう 町に あるので 足さない）。
+   町の 形が 同じでも、引き継いだ町だという 証明には ならない。だから 自動では 足さず、かならず 遊ぶ人に きく。
+   足す前に ひかえを とる。とれなければ 町を 変えない。v8の データは 読むだけ */
+let capeAsk=false, capeList=[], saveHold=false; // saveHold：答えが 出るまで、自動では 保存を 書きかえない
 function byHand(){ saveHold=false; } // 遊ぶ人が 町を さわったら、ふつうの 保存に もどる
 function capePlan(d,o){
-  const no={sure:false,list:[]}; if(!o||!hasTown(o)||d.chapter<o.chapter||d.harvested<o.harvested||d.questsDone<o.questsDone) return no; // へる ことの ない数が へっていれば 別の町
+  if(!o||!hasTown(o)||d.chapter<o.chapter||d.harvested<o.harvested||d.questsDone<o.questsDone) return []; // へる ことの ない数が へっていれば 別の町
   const cape={}; CAPE.forEach(z=>z.forEach(c=>{ cape[tileKey(c[0],c[1])]=1; })); const was={}, off=[], list=[]; for(const k in o.tiles) if(cape[k]) off.push(k); else was[k]=o.tiles[k];
-  for(const q in o.seen) if(!d.seen[q]&&!off.some(k=>o.tiles[k]===q)) return no;
+  for(const q in o.seen) if(!d.seen[q]&&!off.some(k=>o.tiles[k]===q)) return [];
   for(const k of off){ const [x,y]=k.split(',').map(Number), id=o.tiles[k]; let best=null,bd=1e9; for(let j=0;j<G;j++) for(let i=0;i<G;i++){ const q=tileKey(i,j); if(was[q]||cape[q]||zoneOf(i,j)!==zoneOf(x,y)) continue; const e=(i-x)*(i-x)+(j-y)*(j-y); if(e<bd){ bd=e; best=q; } }
     if(best) was[best]=id; else if(!d.tiles[k]) list.push([k,id]); }
   let n=0,hit=0; for(const k in was){ n++; if(d.tiles[k]===was[k]) hit++; }
   /* 前の版の しるしが ある町：見おとしたのは みちだけの 1しょうの まちだけ。角が 1つでも のこっていれば、自分で 消した ぶんなので さわらない */
-  if(d.m8===1&&(countAll(o)>0||o.chapter>0||off.some(k=>d.tiles[k]===o.tiles[k])||hit<n*.5)) return no;
-  return {sure:hit===n&&n===Object.keys(d.tiles).length&&(d.m8!==1||off.length>3),list}; }
+  if(d.m8===1&&(countAll(o)>0||o.chapter>0||off.some(k=>d.tiles[k]===o.tiles[k])||hit<n*.5)) return [];
+  return list; }
 /* ひかえ。前の ひかえは 上書きしない（3つめだけ 入れかえる）。書けたことを 読んで 確かめる */
 function keepBak(t){ try{ for(let i=1;i<4;i++){ const k=SAVE_KEY+'_bak'+(i>1?i:''), v=SAFE_LS.getItem(k); if(v===t) return true; if(v&&i<3) continue; SAFE_LS.setItem(k,t); return SAFE_LS.getItem(k)===t; } }catch{ /* いっぱいで 書けない */ } return false; }
 function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9); if(r&&r.m8&&(!hasTown(r)||r.m8>=CAPE_OK&&!r.cq)) return r; const o=get(OLD_KEY,8);
-  if(r&&(hasTown(r)||!o)){ const p=capePlan(r,o); capeList=p.list; if(r.m8>=CAPE_OK) return r;
-    if(!p.list.length){ r.m8=CAPE_OK; return r; }
-    if(!p.sure){ capeMsg='ask'; saveHold=true; return r; }
-    if(!keepBak(SAFE_LS.getItem(SAVE_KEY))){ capeMsg='full'; saveHold=true; return r; } // しるしを つけないので、つぎに ひらいた時に また ためす
-    p.list.forEach(([k,id])=>{ const q=k.split(','); r.tiles[k]=id; r.seen[id]=1; r.unlocked[zoneOf(+q[0],+q[1])]=true; }); r.m8=CAPE_OK; restored=p.list.length; return r; }
+  if(r&&(hasTown(r)||!o)){ capeList=capePlan(r,o); if(r.m8<CAPE_OK){ if(capeList.length) capeAsk=saveHold=true; else r.m8=CAPE_OK; } return r; }
   if(o) fromOld=true; return o||r; }
 /* きいてから 足せる 角：ひらいている しまの、いま 空いている ところだけ */
 const capeOpen=()=>capeList.filter(([k])=>{ const q=k.split(','); return canBuildAt(+q[0],+q[1]); });
@@ -2138,7 +2132,7 @@ function askBox(ic,m,t,bs){ $('askI').src=imgOf(ic); $('askM').textContent=m; $(
 let askDone=null;
 function closeAsk(){ $('ask').classList.remove('on'); $('ui').inert=false; const d=askDone; askDone=null; if(d) later(.3,d); }
 const capeName=l=>l.every(q=>BMAP[q[1]].cat==='road')?'みち':'もの';
-function capeFull(){ askBox('b_road','まえの まちの みちは\nまだ もどしていないよ','きかいの ほぞんが いっぱいみたい。\nいまの まちも まえの まちも きえていないよ。\nつぎに ひらいた ときに もういちど ためすね',[['わかった']]); }
+function capeFull(){ askBox('b_road','まえの まちの みちは\nまだ もどしていないよ','きかいの ほぞんが いっぱいみたい。\nいまの まちも まえの まちも きえていないよ。\nあとで もういちど ためしてね',[['わかった']]); }
 function askCape(){ const l=capeOpen(); if(!l.length){ closeAsk(); return; } const w=capeName(l);
   askBox('b_'+l[0][1],'まえの まちの '+w+'が\n'+l.length+'こ のこっているよ','しまの かどに たす？\nいまの まちの ものは きえないよ。\n「ずかん」の「わたし」から あとでも たせるよ',[['たす',addCape],['このまま',()=>{ byHand(); S.m8=CAPE_OK; S.cq=1; saveState(); checkChapter(); }]]); }
 function addCape(){ const l=capeOpen(); if(!keepBak(saveHold?SAFE_LS.getItem(SAVE_KEY):JSON.stringify(S))){ later(.2,capeFull); return; } l.forEach(([k,id])=>{ const [x,y]=k.split(',').map(Number); S.tiles[k]=id; S.seen[id]=1; clearWildAt(x,y); const o=putBuilding(x,y,id,true); if(o.inst) o.inst.sync(); refreshFacing(x,y); if(BMAP[id].pop) queue(d=>moveIn(k,d)); });
@@ -2203,7 +2197,7 @@ function loop(now){ requestAnimationFrame(loop); if(hidden) return; const ms=now
 function leaveGame(){ if(mode!=='title') bankCoins(); saveState(); }
 let titleA=0;
 function titleCam(dt){ titleA+=dt; cam.yaw=Math.sin(titleA*.07)*.55; cam.tx=0; cam.tz=1.5; const wide=camera.aspect>1; cam.dist=(zoneRise.slice(1).some(r=>r>0)?(wide?56:40):(wide?44:23))+Math.sin(titleA*.11)*1.5; cam.pitch=wide?.30:.27; }
-function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(restored){ queue(d=>{ UI.big('','おかえり！','しまの かどが ひろがって、\nきえていた ところが もどったよ'); later(3.6,d); }); restored=0; } if(capeMsg==='ask'&&!capeOpen().length){ capeMsg=''; saveHold=false; } /* まだ ひらいていない しまの 角だけ。ひらいてから きく */ if(capeMsg&&S.m8<CAPE_OK){ const f=capeMsg==='ask'?askCape:capeFull; queue(d=>later(1.4,()=>{ askDone=d; f(); })); } const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length&&!saveHold) welcomeBack(mins); saveState(); if(!saveHold) checkChapter(); }); }
+function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(capeAsk&&!capeOpen().length) capeAsk=saveHold=false; /* まだ ひらいていない しまの 角だけ。ひらいてから きく */ if(capeAsk) queue(d=>later(1.4,()=>{ askDone=d; askCape(); })); const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length&&!saveHold) welcomeBack(mins); saveState(); if(!saveHold) checkChapter(); }); }
 function townCenter(){ let x=0,z=0,n=0; for(const k in objs){ x+=objs[k].x;z+=objs[k].z;n++; } return n?[x/n,z/n]:[0,0]; }
 (function init(){
   S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave) S=demoTown(); assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
