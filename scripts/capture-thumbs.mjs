@@ -43,7 +43,7 @@ const MAP = [
   ['/doubutsu-puzzle', 'doubutsu_puzzle_v3.html'],
   ['/dressup', 'dressup_v2.html'],
   ['/flag-quiz', 'flag_quiz_v2.html'],
-  ['/houki', 'mahou_houki_gp_v5.html'],
+  ['/houki', 'mahou_houki_gp_v6.html'],
   ['/ichigo', 'ichigo_v3.html'],
   ['/iro', 'iro_awase_v3.html'],
   ['/iro-awase', 'iro_awase_v3.html'],
