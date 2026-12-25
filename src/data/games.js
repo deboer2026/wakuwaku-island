@@ -311,7 +311,7 @@ const SCHOOL_GAMES = [
     zh:{ name:'魔法迷宫', desc:'穿越三个世界\n拯救迷路的小精灵！' },
     ko:{ name:'마법의 미로', desc:'세 개의 세계를 지나\n길 잃은 요정을 구해요!' },
     es:{ name:'Laberinto Mágico', desc:'¡Recorre tres mundos y\nrescata a las hadas perdidas!' } },
-  { id:'g_houki', route:'/houki', icon:'🧹', num:11, color:'#ab47bc', stars:3, added:'2026-06-20', category:'レース',
+  { id:'g_houki', route:'/houki', artV:2, icon:'🧹', num:11, color:'#ab47bc', stars:3, added:'2026-06-20', category:'レース',
     ja:{ name:'まほうほうきGP', desc:'そらをとんでリングをくぐり\nタイムをのばそう！' },
     en:{ name:'Magic Broom GP',  desc:'Fly and pass through rings\nto extend your time!' },
     zh:{ name:'魔法扫帚GP',       desc:'飞行穿过光环\n延长时间！' },
@@ -359,12 +359,12 @@ const SCHOOL_GAMES = [
     zh:{ name:'认识时钟',           desc:'和伙伴一起冒险一整天！\n读懂时钟继续前进！' },
     ko:{ name:'시계 읽기',          desc:'친구와 하루를 모험!\n시계를 읽고 나아가요!' },
     es:{ name:'Lectura del Reloj',  desc:'¡Una aventura de todo el día!\n¡Lee el reloj y avanza!' } },
-  { id:'g_katakana', route:'/katakana-asobi', icon:'🔤', num:15, color:'#29B6F6', stars:3, added:'2026-07-03', category:'がくしゅう',
-    ja:{ name:'しりとりブリッジ3D',     desc:'ことばを つないで\nはしを わたろう！' },
-    en:{ name:'Shiritori Bridge 3D',    desc:'Chain words together\nand cross the bridge!' },
-    zh:{ name:'接龙桥3D',               desc:'接龙连接单词，\n跨过大桥！' },
-    ko:{ name:'끝말잇기 다리 3D',        desc:'단어를 이어서\n다리를 건너요!' },
-    es:{ name:'Puente de Palabras 3D',  desc:'¡Encadena palabras\ny cruza el puente!' } },
+  { id:'g_katakana', route:'/katakana-asobi', artV:2, icon:'🔤', num:15, color:'#29B6F6', stars:3, added:'2026-07-03', category:'がくしゅう',
+    ja:{ name:'カタカナブリッジ3D',     desc:'ことばが ほんものに なる！\nしりとりも あるよ' },
+    en:{ name:'Katakana Bridge 3D',     desc:'Words come to life!\nWord chains, too!' },
+    zh:{ name:'片假名大桥3D',           desc:'单词变成真的东西！\n还能玩接龙！' },
+    ko:{ name:'가타카나 다리 3D',        desc:'단어가 진짜가 돼요!\n끝말잇기도 있어요' },
+    es:{ name:'Puente Katakana 3D',     desc:'¡Las palabras cobran vida!\n¡Y palabras encadenadas!' } },
   { id:'g_katachi', route:'/katachi', icon:'🔷', num:21, color:'#C9782B', stars:5, added:'2026-07-10', category:'がくしゅう',
     ja:{ name:'かたちあわせ',       desc:'おもちゃこうじょうで\nかたちを はめよう！' },
     en:{ name:'Shape Workshop',     desc:'Fit, sort & match shapes\nin a toy factory!' },
@@ -413,7 +413,8 @@ export function isNewGame(game, now = Date.now()) {
   return Number.isFinite(t) && now - t < 30 * DAY && now >= t;
 }
 
-export const artFor = (game, small) => `/art/${game.route.slice(1)}${small ? '-s' : ''}.webp`;
+/* 絵は1週間キャッシュされる。同じ名前で差しかえた時は、そのゲームの artV を1つ上げる。 */
+export const artFor = (game, small) => `/art/${game.route.slice(1)}${small ? '-s' : ''}.webp${game.artV ? `?v=${game.artV}` : ''}`;
 export const gameName = (game, lang) => (game[lang] || game.ja).name;
 
 export function ageText(game, lang) {
