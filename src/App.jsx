@@ -148,10 +148,8 @@ const GAME_ROUTES = new Set([
   '/kudamono', '/puzzle', '/kazu', '/soccer',
 ]);
 
-const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/puzzle']);
-
-// These games have no verified play-start message; do not infer play from entry.
-const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride', '/putter-golf', '/asa-no-shitaku', '/hamigaki-monster']);
+// These games send their own play-start message (see use3DGameEntry); do not infer play from entry.
+const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/puzzle', '/doubutsu-toride', '/putter-golf', '/asa-no-shitaku', '/hamigaki-monster']);
 
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
@@ -175,7 +173,7 @@ function RouteTracker() {
     }
     if (GAME_ROUTES.has(location.pathname)) {
       // These routes report a successful playable start from their own iframe.
-      if (!START_CONFIRMED_ROUTES.has(location.pathname) && !PLAY_HISTORY_UNAVAILABLE_ROUTES.has(location.pathname)) {
+      if (!START_CONFIRMED_ROUTES.has(location.pathname)) {
         recordRecentGame(location.pathname);
         recordGamePlay(location.pathname);
       }
