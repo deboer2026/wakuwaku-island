@@ -17,7 +17,7 @@ export default function SushiGame() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/sushi_v4.html"
+          src="/games/sushi_v5.html"
           title="さーもん かいてんずし 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
