@@ -16,6 +16,7 @@ import { getPlayHistory } from '../utils/playHistory';
 import { getRecentGames } from '../utils/recentGames';
 import { claimPending, getToday, todayKey } from '../utils/today';
 import { homeMemory, launchGame } from '../utils/transition';
+import { pageUrl } from '../utils/urls';
 
 const KisekaeCharacters = lazy(() => import('../components/Kisekae').then((m) => ({ default: m.KisekaeCharacters })));
 const KisekaePanel = lazy(() => import('../components/Kisekae').then((m) => ({ default: m.KisekaePanel })));
@@ -116,7 +117,7 @@ export default function TopPage() {
     const align = () => {
       const list = document.getElementById('games');
       if (!list) return;
-      const link = [...list.querySelectorAll('a[href]')].find((n) => n.getAttribute('href') === browseReturn.route);
+      const link = [...list.querySelectorAll('a[href]')].find((n) => n.getAttribute('href') === pageUrl(browseReturn.route));
       const gap = link ? link.getBoundingClientRect().top - browseReturn.cardTop : browseReturn.y - window.scrollY;
       if (Math.abs(gap) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + gap), behavior: 'instant' });
       if (!restored.current) {
@@ -224,7 +225,7 @@ export default function TopPage() {
           <Library lang={lang} games={order} playHist={hist} ready={ready} initial={browseReturn} onSelection={(catKey, subKey) => { selection.current = { catKey, subKey }; }}
             onPlay={playFromLibrary} onRoulette={() => show('roulette')} onZukan={() => { patch({ hist: getPlayHistory() }); show('book'); }} />
         </main>
-        <SeaFloor lang={lang} onGo={(to) => navigate(to)} />
+        <SeaFloor lang={lang} onGo={(to) => navigate(pageUrl(to))} />
       </div>
 
       {toast !== null && <div className="reward-toast" role="status"><img src="/home/ui/coin.webp" width="34" height="34" alt="" />+{toast} {COIN_WORD[lang] || COIN_WORD.ja}</div>}
@@ -233,7 +234,7 @@ export default function TopPage() {
       <Suspense fallback={null}>
         {open === 'roulette' && <Roulette lang={lang} onClose={close} onPlay={(g, node) => { play(g, node, 'roulette'); }} />}
         {open === 'book' && <StampBook lang={lang} playHist={hist} onClose={close} onPlay={(g, node) => { play(g, node, 'zukan'); }} />}
-        {open === 'family' && <FamilyPanel lang={lang} muted={muted} onMute={toggleMute} onClose={close} onLang={(l) => { writeItem('wakuwaku_lang', l); patch({ lang: l }); }} onGo={(to) => navigate(to)} />}
+        {open === 'family' && <FamilyPanel lang={lang} muted={muted} onMute={toggleMute} onClose={close} onLang={(l) => { writeItem('wakuwaku_lang', l); patch({ lang: l }); }} onGo={(to) => navigate(pageUrl(to))} />}
         {open === 'dress' && <KisekaePanel initialChara={chara} onClose={close} kisekaeState={kisekae} onStateChange={(next) => { writeItem('kisekae_state', JSON.stringify(next)); patch({ kisekae: next }); }} lang={lang} onCoinsChange={(v) => patch({ coins: v })} />}
         {open === 'shop' && <Shop isOpen onClose={close} lang={lang} onCoinsChange={(v) => patch({ coins: v })} />}
         {bonus && createPortal(<LoginBonus bonus={bonus.bonus} stampPos={bonus.stampPos} completedBefore={bonus.completedBefore} isBigGift={bonus.isBigGift} coinsBefore={coins} onClaim={claimGift} onDismiss={dismissGift} lang={lang} />, document.body)}

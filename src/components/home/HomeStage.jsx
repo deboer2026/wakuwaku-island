@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ALL_GAMES, GAME_BY_ROUTE, LAND_LIST, artFor, gameName, isNewGame, landOf } from '../../data/games';
 import { buzz, hush, sfx, speak } from '../../island/sfx';
 import { homeMemory } from '../../utils/transition';
+import { pageUrl } from '../../utils/urls';
 import './home.css';
 
 const COPY = {
@@ -37,7 +38,7 @@ function Tile({ game, lang, focus, stamp, badge, played, eager, onPlay, onFocusT
   const land = landOf(game);
   return (
     <a
-      href={game.route}
+      href={pageUrl(game.route)}
       className={`tile${focus ? ' is-focus' : ''}${glow ? ' is-glow' : ''}`}
       data-route={game.route}
       style={{ '--c1': land.c1, '--c2': land.c2 }}

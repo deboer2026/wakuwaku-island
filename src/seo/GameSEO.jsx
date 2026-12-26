@@ -1,9 +1,10 @@
 import { Helmet } from 'react-helmet-async';
+import { pageUrl } from '../utils/urls';
 
 const BASE = 'https://wakuwakuislands.com';
 
 export default function GameSEO({ route, name, desc, category, intro, faq, ogImage, ageMin = 4, ageMax = 12 }) {
-  const url = `${BASE}${route}`;
+  const url = `${BASE}${pageUrl(route)}`;
   const title = `${name}｜わくわくアイランド`;
   const shareImage = ogImage ? new URL(ogImage, BASE).href : `${BASE}/og-image.png`;
   const ld = {
