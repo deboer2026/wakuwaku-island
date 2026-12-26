@@ -149,6 +149,13 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer;tou
 .kr .sw{width:40px;height:40px;border-radius:20px;margin:0 auto 4px;display:block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.10);}
 #me{width:150px;height:150px;display:block;margin:0 auto;}
 .wide{display:block;margin:10px auto 0;height:48px;border-radius:24px;padding:0 22px;background:#f1ecf8;color:var(--sub);font-size:15px;font-weight:900;}
+#askX{max-width:400px;padding:18px 18px 20px;text-align:center;outline:none;overflow-y:auto;}
+#askI{width:104px;height:92px;object-fit:contain;margin:0 auto;flex:none;display:block;}
+#askM{font-size:20px;line-height:28px;font-weight:900;white-space:pre-line;margin:2px 0 8px;}
+#askS{font-size:15px;line-height:24px;color:var(--sub);white-space:pre-line;font-weight:700;}
+#askB{display:flex;margin-top:16px;flex:none;}
+#askB button{flex:1 1 0;min-width:0;padding:0;white-space:nowrap;height:58px;border-radius:29px;margin:0 5px;background:#f1ecf8;color:var(--sub);font-size:16px;font-weight:900;}
+#askB button.go{background:linear-gradient(#ffc04d,#ff7a45);color:#fff;font-size:20px;box-shadow:0 4px 0 #d9552a;}
 /* タイトル */
 #title{position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;text-align:center;pointer-events:none;transition:opacity .45s;}
 #title.bye{opacity:0;}
@@ -209,6 +216,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer;tou
 <button id="back-btn" aria-label="もどる"><svg viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7" fill="none" stroke="#315178" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button id="ui-bgm-btn" aria-label="おと"><svg viewBox="0 0 22 22"><path d="M3 8h3l5-4v14l-5-4H3z" fill="#315178"/><g class="wv" fill="none" stroke="#315178" stroke-width="2.2" stroke-linecap="round"><path d="M14 8c1.6 1.6 1.6 4.4 0 6M16.6 5.6c3 3 3 7.8 0 10.8"/></g><path class="mu" d="M14 8l5 6M19 8l-5 6" stroke="#d8453a" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 <div class="modal" id="book"><div class="mbox"><div class="mh"><div class="tabs" id="tabs"><button data-t="b">たてもの</button><button data-t="f">ともだち</button><button data-t="k">わたし</button></div><button class="mx" id="bookX" aria-label="とじる"><svg viewBox="0 0 22 22"><path d="M5 5l12 12M17 5L5 17" stroke="#7a7192" stroke-width="3.4" stroke-linecap="round"/></svg></button></div><div class="mb" id="bookB"></div></div></div>
+<div class="modal" id="ask"><div class="mbox" id="askX" role="dialog" aria-modal="true" aria-labelledby="askM" aria-describedby="askS" tabindex="-1"><img id="askI" alt=""><div id="askM"></div><div id="askS"></div><div id="askB"></div></div></div>
 <div id="load"><div><svg viewBox="0 0 92 92"><ellipse cx="46" cy="72" rx="34" ry="9" fill="#2f95e8" opacity=".35"/><path d="M14 66c4-16 60-16 64 0 0 8-64 8-64 0z" fill="#ffe6ae"/><path d="M20 60c6-14 46-14 52 0 0 6-52 6-52 0z" fill="#6cc24a"/><path d="M46 20L26 38h5v18h30V38h5z" fill="#fff6e4"/><path d="M46 18L23 39h46z" fill="#f2564d"/><rect x="41" y="44" width="10" height="13" rx="2" fill="#8e4f2c"/></svg>しまを つくっています</div></div>
 <div id="fatal"><div>この きかいでは あたらしい しまが うごかないみたい。<br><button id="goOld" type="button" onclick="location.replace('/games/machi_v8.html')">まえの まちづくりで あそぶ</button></div></div>
 <script>/* はじまる前に つまずいたら、前の版へ 案内する */
@@ -1667,7 +1675,8 @@ function countAll(s){ let n=0; for(const k in s.tiles){ const b=BMAP[s.tiles[k]]
 function countCat(s,c){ let n=0; for(const k in s.tiles){ const b=BMAP[s.tiles[k]]; if(b&&b.cat===c) n++; } return n; }
 function countId(s,id){ let n=0; for(const k in s.tiles) if(s.tiles[k]===id) n++; return n; }
 let S=null, hasSave=false, fromOld=false;
-function freshState(){ return {v:9,tiles:{},seen:{},chapter:0,unlocked:[true,false,false,false,false],veg:0,harvested:0,questsDone:0,hat:'crown',color:'pink',folk:[],hearts:{},free:3,last:Date.now(),fest:0,crops:{},hour:8.6,plays:0,tut:0,m8:1}; }
+const CAPE_OK=2; // S.m8：角11マスの たしかめが おわった しるし。1は 前の版の しるしで、みちだけの まちを 見おとしていた
+function freshState(){ return {v:9,tiles:{},seen:{},chapter:0,unlocked:[true,false,false,false,false],veg:0,harvested:0,questsDone:0,hat:'crown',color:'pink',folk:[],hearts:{},free:3,last:Date.now(),fest:0,crops:{},hour:8.6,plays:0,tut:0,m8:CAPE_OK,cq:0}; }
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const cnt=(v,max)=>{ const n=Math.floor(Number(v)); return Number.isFinite(n)&&n>0?Math.min(n,max):0; };
 /* こわれた データでも 白い画面に ならないよう、1つずつ 確かめて 読む。置いた場所は 変えない */
@@ -1680,27 +1689,42 @@ function readState(raw,ver){
   if(isObj(raw.seen)) for(const k in raw.seen) if(BMAP[k]||FMAP[k]) d.seen[k]=1; for(const k in d.tiles) d.seen[d.tiles[k]]=1;
   if(Array.isArray(raw.unlocked)) raw.unlocked.slice(0,5).forEach((v,i)=>{ d.unlocked[i]=!!v; }); for(let i=0;i<5;i++) if(i<=d.chapter) d.unlocked[i]=true; for(const k in d.tiles){ const p=k.split(','); d.unlocked[zoneOf(+p[0],+p[1])]=true; }
   const now=Date.now(); const lt=Number(ver===9?raw.last:raw.lastIncome); d.last=Number.isFinite(lt)&&lt>0&&lt<=now+6e4?lt:now;
-  if(ver===9){ d.m8=raw.m8?1:0; d.free=cnt(raw.free,3); d.fest=cnt(raw.fest,99); d.plays=cnt(raw.plays,1e6); d.tut=Math.max(cnt(raw.tut,9),d.chapter?3:0); const h=Number(raw.hour); d.hour=Number.isFinite(h)&&h>=0&&h<24?h:9; if(isObj(raw.hearts)) for(const k in raw.hearts) if(FMAP[k]) d.hearts[k]=cnt(raw.hearts[k],999); if(isObj(raw.crops)) for(const k in raw.crops) if(d.tiles[k]==='farm'){ const c=Number(raw.crops[k]); if(Number.isFinite(c)&&c<=now+6e4) d.crops[k]=c; }
+  if(ver===9){ d.m8=cnt(raw.m8,99); d.cq=raw.cq?1:0; d.free=cnt(raw.free,3); d.fest=cnt(raw.fest,99); d.plays=cnt(raw.plays,1e6); d.tut=Math.max(cnt(raw.tut,9),d.chapter?3:0); const h=Number(raw.hour); d.hour=Number.isFinite(h)&&h>=0&&h<24?h:9; if(isObj(raw.hearts)) for(const k in raw.hearts) if(FMAP[k]) d.hearts[k]=cnt(raw.hearts[k],999); if(isObj(raw.crops)) for(const k in raw.crops) if(d.tiles[k]==='farm'){ const c=Number(raw.crops[k]); if(Number.isFinite(c)&&c<=now+6e4) d.crops[k]=c; }
     if(Array.isArray(raw.folk)){ const used={}; raw.folk.forEach(r=>{ if(isObj(r)&&FMAP[r.id]&&!used[r.id]&&d.tiles[r.home]&&BMAP[d.tiles[r.home]].pop>0){ used[r.id]=1; d.folk.push({id:r.id,home:r.home}); } }); } }
   else { let room=0; for(let y=8;y<16;y++) for(let x=8;x<16;x++) if(!d.tiles[tileKey(x,y)]) room++; d.last=now; d.tut=countAll(d)>=3||d.chapter>0||!room?9:0; d.free=countCat(d,'house')?0:d.tut||countAll(d)?1:3; d.hour=8.6; }
   return d; }
 /* さいしょの v9は、v8の 角11マス（CAPE）を 近くの 空きへ 動かし、空きが なければ 落としていた。
-   v8の 元データから 同じ計算を やりなおし、今の町の 空いている 角にだけ もどす。あとから 建てた ものは さわらない */
-let restored=0;
-function restoreCapes(d,o){
-  if(!o||!(countAll(o)>0||o.chapter>0)||d.chapter<o.chapter||d.harvested<o.harvested||d.questsDone<o.questsDone) return 0; // v8から 引き継いだ町だけ
-  const cape={}; CAPE.forEach(z=>z.forEach(c=>{ cape[tileKey(c[0],c[1])]=1; })); const t={}, off=[]; for(const k in o.tiles) if(cape[k]) off.push(k); else t[k]=1; for(const q in o.seen) if(!d.seen[q]&&!off.some(k=>o.tiles[k]===q)) return 0; let n=0;
-  for(const k of off){ const [x,y]=k.split(',').map(Number), id=o.tiles[k]; let best=null,bd=1e9; for(let j=0;j<G;j++) for(let i=0;i<G;i++){ const q=tileKey(i,j); if(t[q]||cape[q]||zoneOf(i,j)!==zoneOf(x,y)) continue; const e=(i-x)*(i-x)+(j-y)*(j-y); if(e<bd){ bd=e; best=q; } } if(best) t[best]=1;
-    if(!d.tiles[k]&&(!best||BMAP[id].cat==='road')){ d.tiles[k]=id; d.unlocked[zoneOf(x,y)]=true; n++; } } return n; }
-function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9); if(r&&r.m8) return r; const o=get(OLD_KEY,8);
-  if(r&&(hasTown(r)||!o)){ r.m8=1; restored=restoreCapes(r,o); if(restored) try{ SAFE_LS.setItem(SAVE_KEY+'_bak',SAFE_LS.getItem(SAVE_KEY)); }catch{ /* ひかえが とれなくても 遊べる */ } return r; }
-  if(o) fromOld=true; return o||r; }
+   v8の 元データで 同じ計算を やりなおし、本当に 消えた 角だけを 見つける（近くへ 動いた 物は もう 町に あるので 足さない）。
+   町の 形が 同じでも、引き継いだ町だという 証明には ならない。だから 自動では 足さず、かならず 遊ぶ人に きく。
+   足す前に ひかえを とる。とれなければ 町を 変えない。v8の データは 読むだけ */
+let capeAsk=false, capeList=[], saveHold=false; // saveHold：答えが 出るまで、自動では 保存を 書きかえない
+function byHand(){ saveHold=false; } // 遊ぶ人が 町を さわったら、ふつうの 保存に もどる
+function capePlan(d,o){
+  if(!o||!hasTown(o)||d.chapter<o.chapter||d.harvested<o.harvested||d.questsDone<o.questsDone) return []; // へる ことの ない数が へっていれば 別の町
+  const cape={}; CAPE.forEach(z=>z.forEach(c=>{ cape[tileKey(c[0],c[1])]=1; })); const was={}, off=[], list=[]; for(const k in o.tiles) if(cape[k]) off.push(k); else was[k]=o.tiles[k];
+  for(const q in o.seen) if(!d.seen[q]&&!off.some(k=>o.tiles[k]===q)) return [];
+  for(const k of off){ const [x,y]=k.split(',').map(Number), id=o.tiles[k]; let best=null,bd=1e9; for(let j=0;j<G;j++) for(let i=0;i<G;i++){ const q=tileKey(i,j); if(was[q]||cape[q]||zoneOf(i,j)!==zoneOf(x,y)) continue; const e=(i-x)*(i-x)+(j-y)*(j-y); if(e<bd){ bd=e; best=q; } }
+    if(best) was[best]=id; else if(!d.tiles[k]) list.push([k,id]); }
+  let n=0,hit=0; for(const k in was){ n++; if(d.tiles[k]===was[k]) hit++; }
+  /* 前の版の しるしが ある町：見おとしたのは みちだけの 1しょうの まちだけ。角が 1つでも のこっていれば、自分で 消した ぶんなので さわらない */
+  if(d.m8===1&&(countAll(o)>0||o.chapter>0||off.some(k=>d.tiles[k]===o.tiles[k])||hit<n*.5)) return [];
+  return list; }
+/* ひかえ。前の ひかえは 上書きしない（3つめだけ 入れかえる）。書けたことを 読んで 確かめる */
+function keepBak(t){ try{ for(let i=1;i<4;i++){ const k=SAVE_KEY+'_bak'+(i>1?i:''), v=SAFE_LS.getItem(k); if(v===t) return true; if(v&&i<3) continue; SAFE_LS.setItem(k,t); return SAFE_LS.getItem(k)===t; } }catch{ /* いっぱいで 書けない */ } return false; }
+function loadState(){ const get=(k,v)=>{ try{ const t=SAFE_LS.getItem(k); return t?readState(JSON.parse(t),v):null; }catch{ return null; } }; const r=get(SAVE_KEY,9);
+  /* 読める v9の 保存が あれば、空の まちでも それが いちばん。v8で うめない。空なら 引き継いだ町では ないので、角も きかない */
+  if(r&&!hasTown(r)){ r.m8=CAPE_OK; saveHold=true; return r; }
+  if(r&&r.m8>=CAPE_OK&&!r.cq) return r; const o=get(OLD_KEY,8);
+  if(r){ capeList=capePlan(r,o); if(r.m8<CAPE_OK){ if(capeList.length) capeAsk=saveHold=true; else r.m8=CAPE_OK; } return r; }
+  if(o) fromOld=true; return o; }
+/* きいてから 足せる 角：ひらいている しまの、いま 空いている ところだけ */
+const capeOpen=()=>capeList.filter(([k])=>{ const q=k.split(','); return canBuildAt(+q[0],+q[1]); });
 /* 家の人数ぶん、住民を わりあてる */
 function vacancy(k){ const b=BMAP[S.tiles[k]]; return b&&b.pop?b.pop-S.folk.filter(f=>f.home===k).length:0; }
 function nextFolk(){ const used={}; S.folk.forEach(f=>used[f.id]=1); return FOLK.find(f=>!used[f.id])||null; }
 function assignFolk(){ for(const k in S.tiles){ let n=vacancy(k); while(n-->0){ const f=nextFolk(); if(!f) return; S.folk.push({id:f.id,home:k}); S.seen[f.id]=1; } } }
 let saveOff=false;
-function saveState(){ if(!S||saveOff||mode==='title') return; S.last=Date.now(); S.hour=Math.round(hour*100)/100; try{ SAFE_LS.setItem(SAVE_KEY,JSON.stringify(S)); }catch{ /* 保存できない ばしょでも 遊べる */ } }
+function saveState(){ if(!S||saveOff||saveHold||mode==='title') return; S.last=Date.now(); S.hour=Math.round(hour*100)/100; try{ SAFE_LS.setItem(SAVE_KEY,JSON.stringify(S)); }catch{ /* 保存できない ばしょでも 遊べる */ } }
 function getCoins(){ try{ const v=parseInt(SAFE_LS.getItem(COIN_KEY),10); return isNaN(v)?80:Math.max(0,v); }catch{ return 80; } }
 function setCoins(v){ try{ SAFE_LS.setItem(COIN_KEY,String(Math.max(0,Math.floor(v)))); }catch{ /* 同上 */ } }
 function addCoins(n,later){ setCoins(getCoins()+n); if(!later) UI.coins(); }
@@ -1810,7 +1834,7 @@ function mkCropGeo(k){ const g=new GB(); if(k==='carrot'){ g.push(0,.0,0).sph(.1
 const cropI={}; let cropT=0;
 function updateCrops(dt,force){ cropT-=dt; if(cropT>0&&!force) return; cropT=.5; const now=Date.now(); const L={carrot:[],cabbage:[],tomato:[]}; for(const k in objs){ const o=objs[k]; if(o.id!=='farm') continue; if(!S.crops[k]) S.crops[k]=now-(S.harvested<2?GROW*.35:0); const g=clamp((now-S.crops[k])/GROW,0,1); o.ripe=g>=1; const kind=['carrot','cabbage','tomato'][Math.floor(hash2(o.gx,o.gy+(S.harvested||0)*0)*3)]; for(let r=0;r<4;r++) for(let c=0;c<4;c++){ const lx=-1.25+r*.83,lz=-1.2+c*.8; const s=g<.12?.15:lerp(.3,1.35,g)*(.92+.16*hash2(r,c+o.gx)); const cs=Math.cos(o.ry),sn=Math.sin(o.ry); L[kind].push({x:o.x+lx*cs+lz*sn,y:o.y+.20,z:o.z-lx*sn+lz*cs,s,ry:r*2+c,t0:-99,hit:o.hit}); } }
   for(const k in L){ if(!cropI[k]){ if(!L[k].length) continue; cropI[k]=new Inst(mkCropGeo(k),matLeaf,16); } cropI[k].list=L[k]; cropI[k].sync(); } }
-function harvest(o){ const k=tileKey(o.gx,o.gy); S.crops[k]=Date.now(); o.ripe=false; S.harvested++; S.veg+=3; for(let i=0;i<12;i++){ const x=o.x+rnd(-1.4,1.4),z=o.z+rnd(-1.4,1.4); spark(FX.DUST,x,o.y+.3,z,rnd(-1,1),rnd(1,2),rnd(-1,1),{c:0x9A7048,s:.3,life:.6,grow:1.7,drag:2}); } starsUp(o.x,o.y+.6,o.z,16,0xFFF27A); confetti(o.x,o.y+.6,o.z,24,.8); dropCoins(o.x,o.y+.4,o.z,24,5); SE.harvest(); updateCrops(0,true); UI.toast('やさいが とれた！'); checkChapter(); saveState(); }
+function harvest(o){ byHand(); const k=tileKey(o.gx,o.gy); S.crops[k]=Date.now(); o.ripe=false; S.harvested++; S.veg+=3; for(let i=0;i<12;i++){ const x=o.x+rnd(-1.4,1.4),z=o.z+rnd(-1.4,1.4); spark(FX.DUST,x,o.y+.3,z,rnd(-1,1),rnd(1,2),rnd(-1,1),{c:0x9A7048,s:.3,life:.6,grow:1.7,drag:2}); } starsUp(o.x,o.y+.6,o.z,16,0xFFF27A); confetti(o.x,o.y+.6,o.z,24,.8); dropCoins(o.x,o.y+.4,o.z,24,5); SE.harvest(); updateCrops(0,true); UI.toast('やさいが とれた！'); checkChapter(); saveState(); }
 
 /* ---- くるま・ふね・とり・イルカ ---- */
 const carGeo={}; function mkCarGeo(c,bus){ const g=new GB(); const L=bus?1.9:1.45; g.push(0,.16,0).box(.92,.42,L,.14,{c,r:.25}).pop(); g.push(0,.52,bus?0:-.06).box(.82,bus?.52:.40,bus?L*.92:L*.56,.13,{c:bus?c:0xFFFFFF,r:.25}).pop(); if(bus) g.push(0,1.02,0).box(.7,.06,L*.8,.03,{c:0xFFFFFF,r:.3}).pop(); const y=bus?.64:.58; g.push(0,y,(bus?0:-.06)+(bus?L*.92:L*.56)/2).box(.62,.24,.03,0,{c:0x9ED8F2,r:.1,e:.7}).pop(); for(const s of [-1,1]) for(let k=0;k<(bus?3:1);k++) g.push(s*.412,y,bus?-.5+k*.5:-.06).box(.03,.24,bus?.38:.5,0,{c:0x9ED8F2,r:.1,e:.75}).pop(); for(const s of [-1,1]){ g.push(s*.27,.30,L/2).sph(.09,{c:0xFFF3C0,sz:.5,e:1.9},8).pop(); g.push(s*.3,.32,-L/2).sph(.06,{c:0xFF4D4D,sz:.5,e:1.7},7).pop(); for(const t of [-1,1]) g.push(s*.42,.17,t*L*.31,0,0,Math.PI/2).push(0,-.07,0).cyl(.18,.18,.14,12,{c:0x34363E,r:.9},.03).push(0,s>0?-.01:.13,0).cyl(.09,.09,.03,9,{c:0xDDDDDD,mt:.5,r:.3},0).pop().pop().pop(); } g.push(0,.2,L/2+.02).box(.5,.08,.06,.02,{c:0xEEEEEE}).pop(); return finishGeo(g,.9); }
@@ -1929,7 +1953,7 @@ function walkMove(e,p,dx,dy){ if(e.pointerId===stick.id){ let x=(e.clientX-stick
 function walkUp(e,p){ if(e.pointerId===stick.id){ stick.id=null; stick.x=stick.y=0; $('joy').classList.add('hide'); } if(e.pointerId===lookId) lookId=null; if(p.mv<12&&performance.now()-p.t<400){ const q=pickThing(e.clientX,e.clientY); if(q){ if(q.t==='coin') takeCoin(q.c); else if(q.t==='gift') openGift(q.e); else if(q.t==='folk') openTalk(q.f); else if(q.t==='b') reactBuilding(q.o); } } }
 /* キーボード：やじるし・WASD で うごく。スペースで ジャンプ／はなす。Esc で もどる */
 const KEYMV={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',KeyQ:'q',KeyE:'e',Equal:'+',NumpadAdd:'+',Semicolon:'+',Minus:'-',NumpadSubtract:'-'};
-window.addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const c=e.code, on=$('book').classList.contains('on'), btn=document.activeElement&&document.activeElement.tagName==='BUTTON'; wakeAudio();
+window.addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const c=e.code, on=$('book').classList.contains('on'), btn=document.activeElement&&document.activeElement.tagName==='BUTTON'; wakeAudio(); if($('ask').classList.contains('on')){ if(c==='Escape') closeAsk(); return; }
   if(c==='Escape'){ if(on) closeBook(); else if(talkF) closeTalk(); else if($('tray').classList.contains('on')&&!(S.tut<3&&S.free>0)) UI.tray(false); else if(mode==='walk') setMode('play'); return; }
   if(mode==='title'){ if((c==='Enter'||c==='Space')&&!btn&&!e.repeat){ e.preventDefault(); startGame(); } return; } if(on) return;
   if(KEYMV[c]){ keys[KEYMV[c]]=1; if(btn) document.activeElement.blur(); e.preventDefault(); return; }
@@ -2016,7 +2040,7 @@ const UI={
   book(tab){ UI._tab=tab||UI._tab||'b'; const B=$('bookB'); B.textContent=''; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===UI._tab)); $('book').classList.add('on'); const cn=document.createElement('div'); cn.className='cnt'; const gr=document.createElement('div'); gr.className='grid'; const cell=(k,nm,lock,sub)=>{ const c=document.createElement('div'); c.className='cell'+(lock?' lock':''); const i=document.createElement('img'); i.src=imgOf(k); i.alt=''; c.appendChild(i); const n=document.createElement('div'); n.textContent=lock?'？？？':nm; c.appendChild(n); if(sub&&!lock){ const h=document.createElement('div'); h.className='h'; h.textContent=sub; c.appendChild(h); } gr.appendChild(c); return c; };
     if(UI._tab==='b'){ cn.textContent=BUILDINGS.filter(b=>S.seen[b.id]).length+' / '+BUILDINGS.length+' しゅるい たてたよ'; BUILDINGS.forEach(b=>{ const c=cell('b_'+b.id,b.nm,!S.seen[b.id]); c.onclick=()=>{ if(!S.seen[b.id]) return; SE.pop(); }; }); }
     else if(UI._tab==='f'){ cn.textContent='ともだち '+S.folk.length+' / '+FOLK.length+' にん'; FOLK.forEach(f=>{ const here=S.folk.some(q=>q.id===f.id); const h=S.hearts[f.id]||0; const c=cell('f_'+f.id,f.nm,!here,'♥'.repeat(clamp(1+Math.floor(h/3),1,5))); c.onclick=()=>{ if(here){ SE.voice(f); closeBook(); const q=folks.find(z=>z.f.id===f.id); if(q&&mode==='play'){ if(q.st==='in') q.out('i_smile'); cam.to(q.a.x,q.a.z,13,1); follow={f:q,t:7}; } } }; }); }
-    else { const lv=S.chapter; cn.textContent='さんぽの ときの ふく'; const me=document.createElement('img'); me.id='me'; me.alt=''; delete thumbs.f_kid; me.src=imgOf('f_kid'); B.appendChild(cn); B.appendChild(me); const row=(list,key,mk)=>{ const r=document.createElement('div'); r.className='kr'; list.forEach(q=>{ const b=document.createElement('button'); const no=q.need>lv; b.className=(S[key]===q.id?'sel':'')+(no?' no':''); b.innerHTML=mk(q); b.appendChild(document.createTextNode(no?q.need+'しょう クリアで':q.nm)); b.onclick=()=>{ if(no){ SE.no(); return; } S[key]=q.id; SE.sel(); makeKid(); kid.play('joy'); saveState(); UI.dock(); UI.book('k'); }; r.appendChild(b); }); B.appendChild(r); }; row(COLORS,'color',q=>'<span class="sw" style="background:'+hexs(q.c)+'"></span>'); row(HATS,'hat',q=>'<span class="sw" style="background:'+({none:'#e9e3f3',crown:'#ffd24a',straw:'#f0ce82',cap:'#3e7fd0',ribbon:'#ff6f9c'})[q.id]+'"></span>'); const rs=document.createElement('button'); rs.className='wide'; let arm=0; rs.textContent='さいしょから はじめる'; rs.onclick=()=>{ if(!arm){ arm=1; rs.textContent='ほんとうに？ もういちど おすと まちが きえるよ'; rs.style.background='#ffe1dc'; SE.no(); return; } resetTown(); }; B.appendChild(rs); return; }
+    else { const lv=S.chapter; cn.textContent='さんぽの ときの ふく'; const me=document.createElement('img'); me.id='me'; me.alt=''; delete thumbs.f_kid; me.src=imgOf('f_kid'); B.appendChild(cn); B.appendChild(me); const row=(list,key,mk)=>{ const r=document.createElement('div'); r.className='kr'; list.forEach(q=>{ const b=document.createElement('button'); const no=q.need>lv; b.className=(S[key]===q.id?'sel':'')+(no?' no':''); b.innerHTML=mk(q); b.appendChild(document.createTextNode(no?q.need+'しょう クリアで':q.nm)); b.onclick=()=>{ if(no){ SE.no(); return; } byHand(); S[key]=q.id; SE.sel(); makeKid(); kid.play('joy'); saveState(); UI.dock(); UI.book('k'); }; r.appendChild(b); }); B.appendChild(r); }; row(COLORS,'color',q=>'<span class="sw" style="background:'+hexs(q.c)+'"></span>'); row(HATS,'hat',q=>'<span class="sw" style="background:'+({none:'#e9e3f3',crown:'#ffd24a',straw:'#f0ce82',cap:'#3e7fd0',ribbon:'#ff6f9c'})[q.id]+'"></span>'); if(S.cq&&capeOpen().length){ const cb=document.createElement('button'); cb.className='wide'; cb.textContent='まえの まちの '+capeName(capeOpen())+'を たす'; cb.onclick=()=>{ closeBook(); askCape(); }; B.appendChild(cb); } const rs=document.createElement('button'); rs.className='wide'; let arm=0; rs.textContent='さいしょから はじめる'; rs.onclick=()=>{ if(!arm){ arm=1; rs.textContent='ほんとうに？ もういちど おすと まちが きえるよ'; rs.style.background='#ffe1dc'; SE.no(); return; } resetTown(); }; B.appendChild(rs); return; }
     B.appendChild(cn); B.appendChild(gr); B.scrollTop=0; },
   dock(){ $('iWalk').src=imgOf('f_kid'); const l=S.folk[S.folk.length-1]; $('iBook').src=imgOf(l?'f_'+l.id:'f_neko'); }
 };
@@ -2071,7 +2095,7 @@ function tutList(){ if(!countCat(S,'house')) return ['hut']; if(!countId(S,'bake
 function afterChange(){ costMap=null; rebuildGround(); paintMaps(); syncPools(); syncCars(); for(const f of folks){ if(f.st==='go'&&f.path){ const e=f.path[f.path.length-1]; const p=findPath(f.a.x,f.a.z,e[0],e[1]); if(p){ f.path=p; f.pi=0; } } if(f.st==='idle'||f.st==='go'||f.st==='chat'){ if(nodeCostAt(f.a.x,f.a.z)){ const n=nearNode(f.a.x,f.a.z); if(n>=0){ f.a.x=nodeX(n%NN); f.a.z=nodeX((n/NN)|0); f.a.play('surprise'); } } } } kidSafe(); }
 function nodeCostAt(x,z){ const gx=x2gx(x),gy=x2gx(z); const id=S.tiles[tileKey(gx,gy)]; return !!id&&!!SOLID[id]&&Math.max(Math.abs(x-gx2x(gx)),Math.abs(z-gx2x(gy)))<1.6; }
 function build(gx,gy,id,free){
-  const b=BMAP[id]; if(!canBuildAt(gx,gy)) return false; if(!free&&getCoins()<b.cost){ UI.pick(id); return false; }
+  const b=BMAP[id]; if(!canBuildAt(gx,gy)) return false; if(!free&&getCoins()<b.cost){ UI.pick(id); return false; } byHand();
   if(free) S.free--; else addCoins(-b.cost); const k=tileKey(gx,gy), first=!S.seen[id], lv0=townLevel(); S.tiles[k]=id; S.seen[id]=1; const n=clearWildAt(gx,gy); const x=gx2x(gx),z=gx2x(gy),h=rawHeight(x,z); if(n) for(let i=0;i<16;i++) spark(FX.LEAF,x+rnd(-1,1),h+rnd(.6,2),z+rnd(-1,1),rnd(-2,2),rnd(1,3),rnd(-2,2),{c:pick([0x7CC94F,0xA6DD63,0xFFFFFF]),s:.13,life:1.4,g:3,drag:1.4});
   const o=putBuilding(gx,gy,id,true); if(o.inst) o.inst.sync(); refreshFacing(gx,gy); afterChange();
   if(b.cat==='road'){ SE.pop(); dustRing(x,h,z,6,.8); } else { SE.build(); dustRing(x,h,z,16,1.35); later(.55,()=>{ dustRing(x,h,z,12,1.1); starsUp(x,h+1.5,z,14); cam.shake=.16; }); }
@@ -2079,8 +2103,8 @@ function build(gx,gy,id,free){
   if(first&&S.tut>=3) later(.9,()=>UI.toast('ずかんに ふえたよ！','b_'+id));
   if(b.cat==='road'||b.cat==='nature'&&id!=='farm'&&S.tut>=3){ if(!free&&getCoins()<b.cost){ UI.tray(false); } else if(b.cat==='road'){ place.ok=false; } else { const t=freeNear(x,z); place.set(t[0],t[1],true); } } else UI.tray(false);
   if(b.pop) queue(d=>moveIn(k,d)); if(id==='bakery'&&S.tut<2) queue(tutShop); checkReq(id,o); const lv=townLevel(); if(lv>lv0) queue(d=>levelUp(lv,d)); checkChapter(); UI.goal(); UI.level(); saveState(); return true; }
-function moveB(o,gx,gy){ const id=o.id,k0=tileKey(o.gx,o.gy),k1=tileKey(gx,gy); if(k0===k1) return; if(!canBuildAt(gx,gy)){ SE.no(); return; } folks.forEach(f=>{ if(f.o===o||f.at===o){ f.a.scale=1.12; f.leave(); f.inSh=0; } }); dropBuilding(o.gx,o.gy); delete S.tiles[k0]; S.tiles[k1]=id; if(S.crops[k0]){ S.crops[k1]=S.crops[k0]; delete S.crops[k0]; } S.folk.forEach(f=>{ if(f.home===k0) f.home=k1; }); clearWildAt(gx,gy); const q=putBuilding(gx,gy,id,true); if(q.inst) q.inst.sync(); refreshFacing(gx,gy); refreshFacing(o.gx,o.gy); afterChange(); SE.build(); dustRing(q.x,q.y,q.z,16,1.3); saveState(); }
-function removeB(o){ const k=tileKey(o.gx,o.gy),b=BMAP[o.id]; folks.forEach(f=>{ if(f.o===o||f.at===o){ f.a.scale=1.12; f.leave(); f.inSh=0; } }); if(b.pop) removeFolkAt(k); dropBuilding(o.gx,o.gy); delete S.tiles[k]; delete S.crops[k]; addCoins(b.cost); refreshFacing(o.gx,o.gy); afterChange(); dustRing(o.x,o.y,o.z,18,1.3); SE.pop(); UI.toast('しまったよ。+'+b.cost); UI.level(); UI.goal(); saveState(); }
+function moveB(o,gx,gy){ const id=o.id,k0=tileKey(o.gx,o.gy),k1=tileKey(gx,gy); if(k0===k1) return; if(!canBuildAt(gx,gy)){ SE.no(); return; } byHand(); folks.forEach(f=>{ if(f.o===o||f.at===o){ f.a.scale=1.12; f.leave(); f.inSh=0; } }); dropBuilding(o.gx,o.gy); delete S.tiles[k0]; S.tiles[k1]=id; if(S.crops[k0]){ S.crops[k1]=S.crops[k0]; delete S.crops[k0]; } S.folk.forEach(f=>{ if(f.home===k0) f.home=k1; }); clearWildAt(gx,gy); const q=putBuilding(gx,gy,id,true); if(q.inst) q.inst.sync(); refreshFacing(gx,gy); refreshFacing(o.gx,o.gy); afterChange(); SE.build(); dustRing(q.x,q.y,q.z,16,1.3); saveState(); }
+function removeB(o){ byHand(); const k=tileKey(o.gx,o.gy),b=BMAP[o.id]; folks.forEach(f=>{ if(f.o===o||f.at===o){ f.a.scale=1.12; f.leave(); f.inSh=0; } }); if(b.pop) removeFolkAt(k); dropBuilding(o.gx,o.gy); delete S.tiles[k]; delete S.crops[k]; addCoins(b.cost); refreshFacing(o.gx,o.gy); afterChange(); dustRing(o.x,o.y,o.z,18,1.3); SE.pop(); UI.toast('しまったよ。+'+b.cost); UI.level(); UI.goal(); saveState(); }
 
 /* ---- ひっこし ---- */
 function moveIn(k,done){ if(!S.tiles[k]){ done(); return; } const n=vacancy(k), recs=[]; for(let i=0;i<n;i++){ const f=nextFolk(); if(!f) break; const r={id:f.id,home:k}; S.folk.push(r); S.seen[f.id]=1; recs.push(r); } if(!recs.length){ done(); return; } saveState(); const o=objs[k]; later(.9,()=>{ if(!objs[k]){ done(); return; } const fs=recs.map((r,i)=>spawnFolk(r,true,i)); const f=fs[0]; cine.play(f.dur+4.2+(fs.length-1)*.5); cine.skip=true; const back={x:cam.tx,z:cam.tz,d:cam.dist}; cam.to(o.x+(f.lx-o.x)*.3,o.z+.4,12.5,1.5,.46); SE.bell(); let ended=false; const fin=()=>{ if(ended) return; ended=true; cam.to(back.x,back.z,Math.max(20,back.d),1.1); UI.dock(); if(S.tut<1) S.tut=1; done(); };
@@ -2106,6 +2130,16 @@ function setMode(m){ if(m===mode) return; if(m==='walk'){ if(cine.on||rising) re
 
 /* ---- おかえり ---- */
 function welcomeBack(min){ const amt=clamp(Math.round(20+townIncome()*min/12),20,300); const n=freeNear(0,2); const x=gx2x(n[0]),z=gx2x(n[1]),y=heightAt(x,z); queue(done=>{ cine.play(4); cam.to(x,z+.5,15,1.4,.5); const fr=folks.slice(0,4); fr.forEach((f,i)=>{ if(f.st==='in'){ f.a.show=1; f.sleeping=false; } f.release(); const a=(i+.5)/fr.length*Math.PI; f.a.x=x+Math.cos(a)*2.5; f.a.z=z-Math.sin(a)*1.7; f.a.y=heightAt(f.a.x,f.a.z); f.a.yaw=f.a.yawT=0; f.st='chat'; f.t=9; f.a.play(i&1?'joy':'wave'); }); UI.big('','おかえり！','みんなから プレゼントだよ'); SE.fanfare(); const e=spawnGift(amt); e.still=1; e.x0=x;e.z0=z;e.y0=y+.1; e.m.children[1].visible=false; later(4,done); }); }
+/* ---- まえの まちの 角を どうするか、遊ぶ人に きく ---- */
+function askBox(ic,m,t,bs){ $('askI').src=imgOf(ic); $('askM').textContent=m; $('askS').textContent=t; const B=$('askB'); B.textContent=''; bs.forEach(([nm,fn],i)=>{ const b=document.createElement('button'); b.textContent=nm; b.className=i?'':'go'; b.onclick=()=>{ SE.tap(); closeAsk(); fn&&fn(); }; B.appendChild(b); }); UI.tag(null); $('ask').classList.add('on'); $('ui').inert=true; $('askX').focus({preventScroll:true}); }
+let askDone=null;
+function closeAsk(){ $('ask').classList.remove('on'); $('ui').inert=false; const d=askDone; askDone=null; if(d) later(.3,d); }
+const capeName=l=>l.every(q=>BMAP[q[1]].cat==='road')?'みち':'もの';
+function capeFull(){ askBox('b_road','まえの まちの みちは\nまだ もどしていないよ','きかいの ほぞんが いっぱいみたい。\nいまの まちも まえの まちも きえていないよ。\nあとで もういちど ためしてね',[['わかった']]); }
+function askCape(){ const l=capeOpen(); if(!l.length){ closeAsk(); return; } const w=capeName(l);
+  askBox('b_'+l[0][1],'まえの まちの '+w+'が\n'+l.length+'こ のこっているよ','しまの かどに たす？\nいまの まちの ものは きえないよ。\n「ずかん」の「わたし」から あとでも たせるよ',[['たす',addCape],['このまま',()=>{ byHand(); S.m8=CAPE_OK; S.cq=1; saveState(); checkChapter(); }]]); }
+function addCape(){ const l=capeOpen(); if(!keepBak(saveHold?SAFE_LS.getItem(SAVE_KEY):JSON.stringify(S))){ later(.2,capeFull); return; } l.forEach(([k,id])=>{ const [x,y]=k.split(',').map(Number); S.tiles[k]=id; S.seen[id]=1; clearWildAt(x,y); const o=putBuilding(x,y,id,true); if(o.inst) o.inst.sync(); refreshFacing(x,y); if(BMAP[id].pop) queue(d=>moveIn(k,d)); });
+  byHand(); S.m8=CAPE_OK; S.cq=1; afterChange(); SE.build(); UI.goal(); UI.level(); saveState(); UI.toast(capeName(l)+'を '+l.length+'こ たしたよ','b_'+l[0][1]); checkChapter(); }
 function resetTown(){ saveOff=true; try{ SAFE_LS.removeItem(SAVE_KEY); SAFE_LS.setItem(SAVE_KEY,JSON.stringify(freshState())); }catch{ /* 保存なしでも つづける */ } if(getCoins()<80) setCoins(80); location.reload(); }
 
 /* ============================================================
@@ -2166,10 +2200,11 @@ function loop(now){ requestAnimationFrame(loop); if(hidden) return; const ms=now
 function leaveGame(){ if(mode!=='title') bankCoins(); saveState(); }
 let titleA=0;
 function titleCam(dt){ titleA+=dt; cam.yaw=Math.sin(titleA*.07)*.55; cam.tx=0; cam.tz=1.5; const wide=camera.aspect>1; cam.dist=(zoneRise.slice(1).some(r=>r>0)?(wide?56:40):(wide?44:23))+Math.sin(titleA*.11)*1.5; cam.pitch=wide?.30:.27; }
-function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(restored){ queue(d=>{ UI.big('','おかえり！','しまの かどが ひろがって、\nきえていた ところが もどったよ'); later(3.6,d); }); restored=0; } const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length) welcomeBack(mins); saveState(); checkChapter(); }); }
+function startGame(){ if(mode!=='title'||startGame.b) return; startGame.b=1; wakeAudio(); SE.fanfare(); track('start'); $('title').classList.add('bye'); irisTo(0,.6,()=>{ $('title').classList.add('hide'); if(!hasSave){ S=emptyTown||freshState(); if(getCoins()<80) setCoins(80); hour=S.hour; loadTown(); } mode='play'; S.plays++; if(soundOn&&bgm){ wakeAudio.b=1; bgm.start(); } $('ui').classList.remove('hide'); UI.coins(); UI.level(); UI.goal(); UI.dock(); cam.yaw=0; const st=hasSave&&S.tut>=3; const c=st?townCenter():[0,.5]; cam.tx=c[0];cam.tz=c[1]; cam.dist=st?46:44; cam.pitch=.42; irisTo(2.6,.9); cam.to(c[0],c[1]+1,st?25:19.5,2.6); track('stage','chapter_'+(S.chapter+1)); if(capeAsk&&!capeOpen().length) capeAsk=saveHold=false; /* まだ ひらいていない しまの 角だけ。ひらいてから きく */ if(capeAsk) queue(d=>later(1.4,()=>{ askDone=d; askCape(); })); const mins=(Date.now()-S.last)/60000; if(fromOld){ later(1.6,()=>UI.big('','ようこそ！','まちが あたらしく なったよ\nまえの まちは ぜんぶ もってきたよ')); fromOld=false; } else if(st&&mins>30&&folks.length&&!saveHold) welcomeBack(mins); saveState(); if(!saveHold) checkChapter(); }); }
 function townCenter(){ let x=0,z=0,n=0; for(const k in objs){ x+=objs[k].x;z+=objs[k].z;n++; } return n?[x/n,z/n]:[0,0]; }
+let emptyTown=null;
 (function init(){
-  S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave) S=demoTown(); assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
+  S=loadState(); hasSave=!!S&&hasTown(S); if(!hasSave){ emptyTown=S; S=demoTown(); } /* 空の まちは、題名の あいだだけ 見本を 見せる */ assignFolk(); hour=hasSave?S.hour:8.6; if(hasSave&&(hour>16||hour<8)) hour=9;
   tier=guessTier(); Q=TIERS[tier]; mkShadowMap(); allMats.forEach(m=>{ if(m.defines.TAPS!==undefined) m.defines.TAPS=Q.taps; }); resize(); drawIcons(); updateSky(); loadTown(); if(!hasSave) hour=9;
   U.uCloud.value=.06; lastT=performance.now(); simulate(.016); titleCam(.01); updateCam(.016); draw(); draw();
   { const gl=renderer.getContext(); if(!gl.isContextLost()&&renderer.info.programs.some(p=>p.program&&!gl.getProgramParameter(p.program,gl.LINK_STATUS))){ showFatal(); throw new Error('shader link failed'); } }
