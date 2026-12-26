@@ -21,11 +21,16 @@ export function queryText(text, composing) {
   return composing ? q.replace(/[a-z]+$/, '') : q;
 }
 
+/* 改名しても旧名で見つかるよう、検索専用の別名を保持する（表示名は現行版）。 */
+const LEGACY_NAMES = {
+  '/katakana-asobi': ["しりとりブリッジ3D","Shiritori Bridge 3D","接龙桥3D","끝말잇기 다리 3D","Puente de Palabras 3D"],
+};
+
 const words = new WeakMap();
 export function matchesGame(game, query) {
   if (!query) return true;
   if (!words.has(game)) {
-    words.set(game, ['ja', 'en', 'zh', 'ko', 'es'].flatMap((l) => (game[l] ? [game[l].name, game[l].desc] : [])).concat(game.category, GAME_META[game.route]?.name, GAME_META[game.route]?.desc).map(foldText));
+    words.set(game, ['ja', 'en', 'zh', 'ko', 'es'].flatMap((l) => (game[l] ? [game[l].name, game[l].desc] : [])).concat(game.category, GAME_META[game.route]?.name, GAME_META[game.route]?.desc).concat(LEGACY_NAMES[game.route] || []).map(foldText));
   }
   return words.get(game).some((w) => w.includes(query));
 }
