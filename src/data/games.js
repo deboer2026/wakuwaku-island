@@ -371,12 +371,12 @@ const SCHOOL_GAMES = [
     zh:{ name:'形状工坊',           desc:'在玩具工厂里\n拼合、分类形状！' },
     ko:{ name:'모양 공방',          desc:'장난감 공장에서\n모양을 맞춰봐요!' },
     es:{ name:'Taller de Formas',   desc:'¡Encaja y clasifica formas\nen una fábrica de juguetes!' } },
-  { id:'g_nijiiro', route:'/nijiiro-oukoku', icon:'🌈', num:24, color:'#F2C14E', stars:5, added:'2026-08-08', category:'ぼうけん',
-    ja:{ name:'にじいろおうこく', desc:'きもちを みて えらぼう！\nどうぶつと なかよしRPG' },
-    en:{ name:'Rainbow Kingdom',  desc:'Guess their feelings and\nbefriend every animal!' },
-    zh:{ name:'彩虹王国',         desc:'猜中心情，\n和动物们成为好朋友！' },
-    ko:{ name:'무지개 왕국',       desc:'기분을 맞혀서\n동물들과 친구가 되자!' },
-    es:{ name:'Reino Arcoíris',   desc:'¡Adivina sus emociones\ny hazte amigo de todos!' } },
+  { id:'g_nijiiro', route:'/nijiiro-oukoku', artV:2, icon:'🌈', num:24, color:'#F2C14E', stars:5, added:'2026-08-08', category:'ぼうけん',
+    ja:{ name:'にじいろおうこく', desc:'どうぶつと なかよくなって\nくにの いろを とりもどそう！' },
+    en:{ name:'Rainbow Kingdom',  desc:'Befriend the animals and\nbring back the colors!' },
+    zh:{ name:'彩虹王国',         desc:'和动物们成为好朋友，\n找回王国的色彩！' },
+    ko:{ name:'무지개 왕국',       desc:'동물들과 친구가 되어\n왕국의 색을 되찾자!' },
+    es:{ name:'Reino Arcoíris',   desc:'¡Hazte amigo de todos\ny devuelve los colores!' } },
 ];
 
 export const ALL_GAMES = [...GAMES, ...SCHOOL_GAMES];
