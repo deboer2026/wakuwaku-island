@@ -1257,14 +1257,16 @@ const int=(v,a,b,d)=>{ v=typeof v==='number'&&isFinite(v)?Math.floor(v):d===unde
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o), getJ=k=>{ try{ const o=JSON.parse(SAFE_LS.getItem(k)||'null'); return isO(o)?o:null; }catch{ return null; } };
 const FREEC=CHEFS.filter(c=>!c.cost).map(c=>c.id), BIGN=1e9;
 const blank=()=>({v:1,st:Array(15).fill(0),hk:Array(15).fill(0),coins:0,chef:'neko',chefs:FREEC.slice(),shop:[],served:{},hs:0,mode:0,seen:{},from4:0});
-/* きまった かたちで ほぞんされた きろくか（まっさらでも 正しい きろくは true、{} や こうもくの 欠けた きろくは false） */
-const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), whole=(o,b)=>o.v===b.v&&Object.keys(b).every(k=>own(o,k)&&typeof o[k]===typeof b[k]&&o[k]!==null&&Array.isArray(o[k])===Array.isArray(b[k]));
-const hasPlay=s=>s.st.some(v=>v)||s.hk.some(v=>v)||s.coins>0||s.hs>0||s.shop.length>0||s.chefs.length>FREEC.length||Object.keys(s.served).length>0;
+/* whole＝この版が ほぞんした とおりの 正しい きろくか（まっさらも true）。played＝その ままの 値で よめる 進みが 1つでも あるか（なおした 値や きまりの 値は 数えない） */
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), inr=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b, lst=(a,f,n)=>Array.isArray(a)&&(n===undefined||a.length===n)&&a.every(f), setOf=(a,f)=>lst(a,f)&&new Set(a).size===a.length, mapOf=(o,f)=>isO(o)&&Object.keys(o).every(k=>f(k,o[k])), grew=(v,m)=>typeof v==='number'&&v>=1&&v<=m;
+const idIn=(L,id)=>typeof id==='string'&&L.some(q=>q.id===id);
+const whole=o=>o.v===1&&lst(o.st,n=>inr(n,0,3),15)&&lst(o.hk,n=>inr(n,0,1),15)&&inr(o.coins,0,BIGN)&&inr(o.hs,0,BIGN)&&setOf(o.chefs,id=>idIn(CHEFS,id))&&FREEC.every(id=>o.chefs.includes(id))&&o.chefs.includes(o.chef)&&setOf(o.shop,id=>idIn(ITEMS,id))&&mapOf(o.served,(k,n)=>idIn(CUST,k)&&inr(n,0,BIGN))&&inr(o.mode,0,1)&&inr(o.from4,0,1)&&mapOf(o.seen,(k,n)=>n===1&&['t1','gyu','from4'].includes(k));
+const played=o=>Array.isArray(o.st)&&o.st.slice(0,15).some(n=>inr(n,1,3))||Array.isArray(o.hk)&&o.hk.slice(0,15).some(n=>n===1)||grew(o.coins,BIGN)||grew(o.hs,BIGN)||Array.isArray(o.chefs)&&CHEFS.some(c=>c.cost&&o.chefs.includes(c.id))||Array.isArray(o.shop)&&ITEMS.some(c=>o.shop.includes(c.id))||isO(o.served)&&CUST.some(c=>own(o.served,c.id)&&grew(o.served[c.id],BIGN));
 /* おなじ かたちの ところ（まえの版も いまの版も） */
 function common(s,o){ s.coins=int(o.coins,0,BIGN); if(Array.isArray(o.chefs)) for(const c of CHEFS) if(o.chefs.includes(c.id)&&!s.chefs.includes(c.id)) s.chefs.push(c.id); if(s.chefs.includes(o.chef)) s.chef=o.chef; if(Array.isArray(o.shop)) s.shop=ITEMS.filter(i=>o.shop.includes(i.id)).map(i=>i.id); if(isO(o.served)) for(const c of CUST){ const n=int(o.served[c.id],0,BIGN); if(n) s.served[c.id]=n; } return s; }
 function import4(){ const s=blank(),o=getJ(KEY4); let h=0; try{ h=int(Number(SAFE_LS.getItem(KEYH)),0,BIGN); }catch{ /* なくてもよい */ } s.hs=h; if(!o) return s; common(s,o); if(isO(o.stages)) for(let i=0;i<15;i++) s.st[i]=int(o.stages[i+1],0,3); if(s.st.some(v=>v)||s.coins||s.shop.length||Object.keys(s.served).length){ s.from4=1; if(s.st.some(v=>v)) s.seen.t1=1; } return s; }
 function readSave(){ const o=getJ(KEY); if(!o) return import4(); const s=common(blank(),o); for(let i=0;i<15;i++){ if(Array.isArray(o.st)) s.st[i]=int(o.st[i],0,3); if(Array.isArray(o.hk)) s.hk[i]=int(o.hk[i],0,1); } s.hs=int(o.hs,0,BIGN); s.mode=int(o.mode,0,1); s.from4=int(o.from4,0,1); if(isO(o.seen)) for(const k in o.seen) if(o.seen[k]&&k.length<12) s.seen[k]=1;
-  if(hasPlay(s)||whole(o,blank())) return s; const q=import4(); return hasPlay(q)?q:s; } /* こわれて 何も のこっていない ときだけ、前の版から 読む */
+  if(whole(o)||played(o)) return s; const q=import4(); if(!played(q)) return s; if(o.mode===1) q.mode=1; if(o.chef!=='neko'&&q.chefs.includes(o.chef)) q.chef=o.chef; return q; } /* こわれて 何も のこっていない ときだけ、前の版から 読む（えらんで あった しょくにんと あそびかたは のこす） */
 let SV=readSave();
 function saveNow(){ try{ SAFE_LS.setItem(KEY,JSON.stringify(SV)); }catch{ /* ほぞんできなくても あそべる */ } }
 const canPlay=i=>i===0||SV.st[i]>0||SV.st[i-1]>0, nextStage=()=>{ let k=0; while(k<14&&SV.st[k]>0) k++; return SV.st[k]>0?14:k; };
