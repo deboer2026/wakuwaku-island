@@ -28,7 +28,7 @@ export default function NijiiroOukoku() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/oukan_monogatari_v2.html"
+          src="/games/nijiiro_oukoku_v3.html"
           title="にじいろおうこく"
           allow="autoplay; fullscreen"
           allowFullScreen
