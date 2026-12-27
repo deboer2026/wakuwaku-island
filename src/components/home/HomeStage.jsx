@@ -7,6 +7,7 @@ import { WORLDS } from '../../data/worlds';
 import { hasDoor } from '../../data/hasDoor';
 import World from './World';
 import Heart from './Heart';
+import GameTitle from './GameTitle';
 import './home.css';
 
 const COPY = {
@@ -363,7 +364,7 @@ export default function HomeStage({
       <div className="shelf" ref={shelf} onKeyDown={onKey}>
         <div className="avatars">{avatars}</div>
         {worldOn && <div className="info" key={cur.g.route} aria-live="polite">
-          <h2>{gameName(cur.g, lang)}</h2>
+          <GameTitle as="h2" name={gameName(cur.g, lang)} />
           <p>{(cur.g[lang] || cur.g.ja).desc.replace(/\n/g, ' ')}</p>
           <ul className="chips"><li>{ageText(cur.g, lang)}</li>{playHist[cur.g.route] ? <li className="is-hot">{c('before', lang)}</li> : isNewGame(cur.g) && <li className="is-hot">{c('isNew', lang)}</li>}</ul>
         </div>}
