@@ -14,6 +14,8 @@ import { consumeHomeBrowseReturn, readHomeBrowseReturn, stageHomeBrowseReturn } 
 import { detectLang } from '../utils/i18n';
 import { getPlayHistory } from '../utils/playHistory';
 import { getRecentGames } from '../utils/recentGames';
+import { getFavorites, toggleFavorite } from '../utils/favorites';
+import { trackEvent } from '../utils/analytics';
 import { claimPending, getToday, todayKey } from '../utils/today';
 import { homeMemory, launchGame } from '../utils/transition';
 import { pageUrl } from '../utils/urls';
@@ -43,7 +45,7 @@ const readItem = (k) => { try { return localStorage.getItem(k); } catch { return
 const writeItem = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 保存できない時は、この画面の間だけ覚えておく */ } };
 
 /* 事前生成ページと最初の表示をそろえるため、端末に保存された値は表示後に読む */
-const BLANK = { ready: false, lang: 'ja', muted: false, coins: 0, gift: false, hist: {}, recent: [], today: null, order: ALL_GAMES, welcome: null, kisekae: null };
+const BLANK = { ready: false, lang: 'ja', muted: false, coins: 0, gift: false, hist: {}, recent: [], favs: [], today: null, order: ALL_GAMES, welcome: null, kisekae: null };
 function readDevice() {
   let lang = readItem('wakuwaku_lang');
   if (!lang) { lang = detectLang(); writeItem('wakuwaku_lang', lang); }
@@ -57,7 +59,7 @@ function readDevice() {
   if (!orderCache) orderCache = shuffled(ALL_GAMES);
   let coins = 0, gift = false, today = null, pend = null, hist = {}, recent = [];
   try { today = getToday(); coins = getCoins(); pend = claimPending(); today = getToday(); gift = Boolean(checkLoginBonus()); hist = getPlayHistory(); recent = getRecentGames(); } catch { /* 保存が使えなくても遊べる */ }
-  return { ready: true, lang, muted: readItem('wakuwaku_bgm') === 'off', coins, gift, hist, recent, today, order: orderCache, welcome: pend || homeMemory.route ? { pend } : null, kisekae };
+  return { ready: true, lang, muted: readItem('wakuwaku_bgm') === 'off', coins, gift, hist, recent, favs: getFavorites(), today, order: orderCache, welcome: pend || homeMemory.route ? { pend } : null, kisekae };
 }
 
 export default function TopPage() {
@@ -70,7 +72,7 @@ export default function TopPage() {
 
   const [dev, setDev] = useState(BLANK);
   const patch = useCallback((p) => setDev((d) => ({ ...d, ...p })), []);
-  const { ready, lang, muted, coins, gift, hist, recent, today, order, welcome, kisekae } = dev;
+  const { ready, lang, muted, coins, gift, hist, recent, favs, today, order, welcome, kisekae } = dev;
   const [open, setOpen] = useState(null); // 'dress' | 'shop' | 'family' | 'roulette' | 'book'
   const [chara, setChara] = useState('princess');
   const [bonus, setBonus] = useState(null);
@@ -216,7 +218,7 @@ export default function TopPage() {
         <main>
           <HomeStage
             lang={lang} coins={coins} muted={muted} giftOn={gift} today={today} playHist={hist} order={order} ready={ready}
-            resumeRoute={recent[0] || null} welcome={welcome} coinRef={coinRef} dimmed={modal || offStage}
+            recent={recent} favs={favs} onFav={(r) => patch({ favs: toggleFavorite(r) })} onMore={(g) => { trackEvent('game_select', { game_id: g.route, game_name: g.ja.name, game_category: g.category, source_context: 'home_details' }); navigate(pageUrl(g.route)); }} welcome={welcome} coinRef={coinRef} dimmed={modal || offStage}
             avatars={ready && kisekae ? <Suspense fallback={null}><KisekaeCharacters kisekaeState={kisekae} lang={lang} onOpen={(who) => { setChara(who || 'princess'); show('dress'); }} /></Suspense> : null}
             onPlay={(game, node, context, tab) => play(game, node, context, { tab })}
             onCoin={() => show('shop')} onGift={openGift} onDress={() => { setChara('princess'); show('dress'); }} onFamily={() => show('family')} onMute={toggleMute}

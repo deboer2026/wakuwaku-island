@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ALL_GAMES, GAME_BY_ROUTE, LAND_LIST, artFor, gameName, isNewGame, landOf } from '../../data/games';
+import { ALL_GAMES, GAME_BY_ROUTE, LAND_LIST, ageText, artFor, gameName, isNewGame, landOf } from '../../data/games';
 import { buzz, hush, sfx, speak } from '../../island/sfx';
 import { homeMemory } from '../../utils/transition';
 import { pageUrl } from '../../utils/urls';
+import { WORLDS } from '../../data/worlds';
+import { hasDoor } from '../../data/hasDoor';
+import World from './World';
+import Heart from './Heart';
 import './home.css';
 
 const COPY = {
@@ -19,6 +23,14 @@ const COPY = {
   all:      { ja: 'ぜんぶの ゲーム', en: 'All games', zh: '所有游戏', ko: '모든 게임', es: 'Todos los juegos' },
   read:     { ja: 'なまえを よむ', en: 'Read the name aloud', zh: '朗读名称', ko: '이름 읽기', es: 'Leer el nombre' },
   shelf:    { ja: 'ゲームを えらぶ', en: 'Choose a game', zh: '选择游戏', ko: '게임 고르기', es: 'Elige un juego' },
+  mine:     { ja: 'わたしの', en: 'Mine', zh: '我的', ko: '내 게임', es: 'Míos' },
+  mineNone: { ja: 'ハートを おすと ここに ならぶよ', en: 'Tap a heart to keep a game here', zh: '点爱心，游戏就会放在这里', ko: '하트를 누르면 여기에 모여요', es: 'Toca el corazón para guardar juegos aquí' },
+  fav:      { ja: 'おきにいり', en: 'Favorite', zh: '收藏', ko: '즐겨찾기', es: 'Favorito' },
+  more:     { ja: 'くわしく', en: 'Details', zh: '详情', ko: '자세히', es: 'Detalles' },
+  toIsle:   { ja: 'しまを みる', en: 'See the island', zh: '看小岛', ko: '섬 보기', es: 'Ver la isla' },
+  before:   { ja: 'つづきから どうぞ', en: 'Played before', zh: '之前玩过', ko: '전에 했던 게임', es: 'Ya lo jugaste' },
+  kPick:    { ja: 'えらぶ', en: 'Choose', zh: '选择', ko: '고르기', es: 'Elegir' },
+  kShelf:   { ja: 'たなを かえる', en: 'Change shelf', zh: '换一排', ko: '칸 바꾸기', es: 'Cambiar fila' },
   island:   { ja: 'しまを さわって あそべるよ', en: 'Tap the island to play with it', zh: '点一点小岛', ko: '섬을 만져 보세요', es: 'Toca la isla para jugar' },
 };
 const c = (k, lang) => COPY[k][lang] || COPY[k].ja;
@@ -64,12 +76,15 @@ function Tile({ game, lang, focus, stamp, badge, played, eager, onPlay, onFocusT
 }
 
 export default function HomeStage({
-  lang, coins, muted, giftOn, today, playHist, order, resumeRoute, avatars, welcome, ready,
+  lang, coins, muted, giftOn, today, playHist, order, recent, favs, onFav, onMore, avatars, welcome, ready,
   onPlay, onCoin, onGift, onDress, onFamily, onMute, onRoulette, onAll, onWelcomeDone, onIsland, coinRef, dimmed,
 }) {
   const host = useRef(null), stage = useRef(null), shelf = useRef(null), rail = useRef(null), top = useRef(null), pins = useRef({}), island = useRef(null);
   const [tab, setTab] = useState(() => homeMemory.tab || 'today');
+  const resumeRoute = recent[0] || null;
   const [idx, setIdx] = useState(0);
+  const [world, setWorld] = useState(() => !!homeMemory.look); // 選んだゲームの世界を出しているか
+  const [layers, setLayers] = useState([]);
   const [live, setLive] = useState(false);
   const [glow, setGlow] = useState(null);
   const [pressed, setPressed] = useState(null);
@@ -79,6 +94,10 @@ export default function HomeStage({
 
   /* ── 棚の中身 ── */
   const list = useMemo(() => {
+    if (tab === 'mine') {
+      const again = recent.filter((r) => GAME_BY_ROUTE[r]);
+      return again.map((r) => ({ g: GAME_BY_ROUTE[r], badge: 'resume' })).concat(favs.filter((r) => GAME_BY_ROUTE[r] && !again.includes(r)).map((r) => ({ g: GAME_BY_ROUTE[r] })));
+    }
     if (tab !== 'today') { const l = LAND_LIST.find((x) => x.key === tab); return order.filter(l.match).map((g) => ({ g })); }
     const picks = (today?.picks || STATIC_PICKS).map((r) => ({ g: GAME_BY_ROUTE[r], stamp: !!today?.done?.[r] }));
     const used = new Set(picks.map((p) => p.g.route));
@@ -89,7 +108,7 @@ export default function HomeStage({
     const fresh = order.filter((g) => !used.has(g.route) && isNewGame(g)).slice(0, 5); fresh.forEach((g) => used.add(g.route));
     const other = order.filter((g) => !used.has(g.route) && !playHist[g.route]).slice(0, 5);
     return out.concat(fresh.map((g) => ({ g, badge: 'new' })), other.map((g) => ({ g })));
-  }, [tab, today, order, resumeRoute, playHist, ready]);
+  }, [tab, today, order, resumeRoute, playHist, ready, recent, favs]);
   const land = LAND_LIST.find((l) => l.key === tab);
   const cur = list[Math.min(idx, list.length - 1)] || list[0];
 
@@ -107,8 +126,8 @@ export default function HomeStage({
   }, []);
 
   /* 棚が入れ替わったら、いちばん見せたい絵を真ん中へ */
-  const startAt = Math.min(1, list.length - 1);
-  const wanted = useRef(homeMemory.route);
+  const startAt = Math.max(0, Math.min(1, list.length - 1));
+  const wanted = useRef(homeMemory.look || homeMemory.route);
   useLayoutEffect(() => {
     let i = wanted.current ? list.findIndex((x) => x.g.route === wanted.current) : -1;
     if (ready) wanted.current = null;
@@ -127,10 +146,11 @@ export default function HomeStage({
     let raf = 0, users = false;
     const look = () => {
       raf = 0;
+      if (!r.querySelector('.tile')) return;
       const mid = r.scrollLeft + r.clientWidth / 2;
       let best = 0, bd = 1e9;
       for (let i = 0; i < r.children.length; i++) { const t = r.children[i], d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
-      if (best !== idxRef.current && users) { idxRef.current = best; setIdx(best); sfx('tick', best); buzz(6); const g = GAME_BY_ROUTE[r.children[best].dataset.route]; if (g) say(g); }
+      if (best !== idxRef.current && users) { idxRef.current = best; setIdx(best); setWorld(true); sfx('tick', best); buzz(6); const g = GAME_BY_ROUTE[r.children[best].dataset.route]; if (g) say(g); }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(look); };
     const wide = window.matchMedia?.('(min-width: 1000px) and (hover: hover)').matches;
@@ -143,9 +163,11 @@ export default function HomeStage({
     return () => { r.removeEventListener('scroll', on); r.removeEventListener('touchstart', touch); r.removeEventListener('wheel', touch); r.removeEventListener('scrollend', end); cancelAnimationFrame(raf); };
   }, [say, tab, ready]);
 
-  const focusTile = (i) => { if (i === idxRef.current) return; idxRef.current = i; setIdx(i); sfx('tick', i); say(list[i].g); };
+  const focusTile = (i) => { if (i === idxRef.current) return; idxRef.current = i; setIdx(i); setWorld(true); sfx('tick', i); say(list[i].g); };
   const move = useCallback((d) => {
-    const n = rail.current.children.length, i = Math.max(0, Math.min(n - 1, idxRef.current + d));
+    const n = rail.current.querySelectorAll('.tile').length, i = Math.max(0, Math.min(n - 1, idxRef.current + d));
+    if (!n) return;
+    setWorld(true);
     if (i === idxRef.current) return;
     idxRef.current = i; setIdx(i); sfx('tick', i); center(i);
     const g = GAME_BY_ROUTE[rail.current.children[i].dataset.route]; if (g) say(g);
@@ -154,10 +176,13 @@ export default function HomeStage({
   const choose = useCallback((key) => {
     setTab((t) => { if (t !== key) sfx(key === 'today' ? 'open' : 'land'); return key; });
     setGlow(null);
-    island.current?.setFocus(key === 'today' ? null : key);
+    setWorld(key === 'mine');
+    island.current?.setFocus(key === 'today' || key === 'mine' ? null : key);
   }, []);
-  const tabKeys = useMemo(() => ['today', ...LAND_LIST.map((l) => l.key)], []);
-  const shiftTab = useCallback((d) => { setTab((t) => { const n = tabKeys[(tabKeys.indexOf(t) + d + tabKeys.length) % tabKeys.length]; sfx(n === 'today' ? 'open' : 'land'); island.current?.setFocus(n === 'today' ? null : n); return n; }); }, [tabKeys]);
+  const tabKeys = useMemo(() => ['today', 'mine', ...LAND_LIST.map((l) => l.key)], []);
+  const shiftTab = useCallback((d) => { setTab((t) => { const n = tabKeys[(tabKeys.indexOf(t) + d + tabKeys.length) % tabKeys.length]; sfx(n === 'today' ? 'open' : 'land'); setWorld(n === 'mine'); island.current?.setFocus(n === 'today' || n === 'mine' ? null : n); return n; }); }, [tabKeys]);
+  const heart = (game) => { sfx(favs.includes(game.route) ? 'tick' : 'stamp'); buzz(12); onFav(game.route); };
+  const more = (game) => { sfx('open'); Object.assign(homeMemory, { tab, look: game.route }); onMore(game); };
   const play = (game, node) => {
     talk.current = true; hush();
     const t = node.querySelector?.('.tile-art') || rail.current.querySelector(`[data-route="${game.route}"] .tile-art`) || node;
@@ -209,7 +234,7 @@ export default function HomeStage({
         });
         if (gone) { api.destroy(); return; }
         island.current = api;
-        if (homeMemory.tab && homeMemory.tab !== 'today') api.setFocus(homeMemory.tab);
+        if (LAND_LIST.some((l) => l.key === homeMemory.tab)) api.setFocus(homeMemory.tab);
         onIsland?.(api);
         if (import.meta.env.DEV || window.__WW_QA_TRACKING_DISABLED__) window.__island = api;
       } catch { /* 3Dが使えない端末では、静止画の島のまま */ }
@@ -222,7 +247,27 @@ export default function HomeStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { island.current?.setGift(giftOn); }, [giftOn, live]);
-  useEffect(() => { island.current?.setPaused(!!dimmed); }, [dimmed, live]);
+  /* 世界の絵: 少し止まってから読み、読めたら前の絵の上にふわっと重ねる */
+  const shown = world && cur ? cur.g : null;
+  useEffect(() => {
+    if (!shown) return undefined;
+    let gone = false;
+    const key = shown.route.slice(1), tall = window.matchMedia?.('(max-aspect-ratio: 4/5)').matches;
+    const t = window.setTimeout(() => {
+      const img = new Image();
+      const put = () => { if (!gone) setLayers((l) => (l.at(-1)?.route === shown.route ? l : [...l.filter((g) => g.route !== shown.route).slice(-1), shown])); };
+      img.onload = put; img.onerror = put;
+      img.src = WORLDS[key] ? `/home/world/${key}${tall ? '-p' : ''}.webp?v=${WORLDS[key]}` : artFor(shown);
+    }, 130);
+    return () => { gone = true; window.clearTimeout(t); };
+  }, [shown]);
+  const worldOn = !!shown && layers.length > 0;
+  /* せまい画面では棚の見出しが横に流れるので、選んだ見出しを見える所へ */
+  useEffect(() => {
+    const box = stage.current?.querySelector('.tabs'), on = box?.querySelector('[aria-selected="true"]');
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab]);
+  useEffect(() => { island.current?.setPaused(!!dimmed || worldOn); }, [dimmed, live, worldOn]);
 
   /* ── ゲームから帰ってきた時: スタンプ → コイン → つぎの1本 ── */
   const doneRef = useRef(onWelcomeDone);
@@ -245,8 +290,8 @@ export default function HomeStage({
   }, [welcome, ready]);
 
   /* ── キーボードとゲームパッド ── */
-  const act = useRef({});
-  useEffect(() => { act.current = { move, shiftTab, play: () => cur && play(cur.g, rail.current.children[idxRef.current]), dimmed }; });
+  const act = useRef({}), steering = useRef(false);
+  useEffect(() => { act.current = { move, shiftTab, play: () => cur && play(cur.g, rail.current.children[idxRef.current]), fav: () => cur && heart(cur.g), more: () => cur && hasDoor(cur.g.route) && more(cur.g), dimmed }; });
   useEffect(() => {
     let raf = 0; const was = {};
     const hit = (k, on, f) => { if (on && !was[k]) { was[k] = performance.now(); f(); } else if (on && performance.now() - was[k] > 420) { was[k] = performance.now() - 300; f(); } else if (!on) was[k] = 0; };
@@ -259,6 +304,8 @@ export default function HomeStage({
       hit('l', b(14) || a[0] < -0.5, () => act.current.move(-1)); hit('r', b(15) || a[0] > 0.5, () => act.current.move(1));
       hit('u', b(12) || b(4) || a[1] < -0.6, () => act.current.shiftTab(-1)); hit('d', b(13) || b(5) || a[1] > 0.6, () => act.current.shiftTab(1));
       if (b(0) && !was.a) act.current.play(); was.a = b(0);
+      if (b(3) && !was.y) act.current.fav(); was.y = b(3);
+      if (b(2) && !was.x) act.current.more(); was.x = b(2);
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
     window.addEventListener('gamepadconnected', on); on();
@@ -267,12 +314,20 @@ export default function HomeStage({
   /* PC: どこも選んでいない時も、左右の矢印とEnterで遊べる */
   useEffect(() => {
     const on = (e) => {
-      if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey || act.current.dimmed || document.querySelector('.ww-cur')) return;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); talk.current = true; act.current.move(e.key === 'ArrowRight' ? 1 : -1); }
+      if (e.metaKey || e.ctrlKey || e.altKey || act.current.dimmed || document.querySelector('.ww-cur')) return;
+      const inShelf = !!e.target.closest?.('.shelf');
+      if ((e.key === 'f' || e.key === 'F') && (inShelf || e.target === document.body)) { act.current.fav(); return; }
+      if (inShelf && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && window.scrollY < 4) { e.preventDefault(); act.current.shiftTab(e.key === 'ArrowDown' ? 1 : -1); return; }
+      if (e.target !== document.body) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); talk.current = true; steering.current = true; act.current.move(e.key === 'ArrowRight' ? 1 : -1); }
+      /* 左右で選び始めた後だけ、上下で棚を変える（それまでは、いつもどおりページを送る） */
+      else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && steering.current && window.scrollY < 4) { e.preventDefault(); act.current.shiftTab(e.key === 'ArrowDown' ? 1 : -1); }
       else if (e.key === 'Enter') { e.preventDefault(); act.current.play(); }
     };
+    const off = () => { steering.current = false; };
     window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
+    window.addEventListener('wheel', off, { passive: true });
+    return () => { window.removeEventListener('keydown', on); window.removeEventListener('wheel', off); };
   }, []);
   const onKey = (e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; talk.current = true; if (e.target.closest?.('.tabs')) shiftTab(d); else { move(d); rail.current.children[idxRef.current]?.focus({ preventScroll: true }); } }
@@ -280,8 +335,10 @@ export default function HomeStage({
 
   const style = { '--c1': land?.c1 || '#ffb52e', '--c2': land?.c2 || '#ff7a3d' };
   return (
-    <section className={`stage${live ? ' is-live' : ''}${tab === 'today' ? ' is-home' : ''}`} id="hero" ref={stage} style={style} aria-label="わくわくアイランド" onPointerDownCapture={() => { talk.current = true; }}>
+    <section className={`stage${live ? ' is-live' : ''}${tab === 'today' ? ' is-home' : ''}${worldOn ? ' is-world' : ''}`} id="hero" ref={stage} style={style} aria-label="わくわくアイランド" onPointerDownCapture={() => { talk.current = true; }}>
       <div className="stage-view" ref={host}><div className="stage-poster" /></div>
+      <div className="worlds" aria-hidden="true">{layers.map((g) => { const l = landOf(g); return <div key={g.route} style={{ '--c1': l.c1, '--c2': l.c2 }}><World game={g} /></div>; })}</div>
+      {worldOn && <button type="button" className="isle-btn" onClick={() => { sfx('open'); setWorld(false); }}><Ic n="today" s={30} />{c('toIsle', lang)}</button>}
 
       <div className="pins" aria-hidden={!live || tab !== 'today'}>
         {LAND_LIST.map((l) => (
@@ -305,29 +362,38 @@ export default function HomeStage({
 
       <div className="shelf" ref={shelf} onKeyDown={onKey}>
         <div className="avatars">{avatars}</div>
+        {worldOn && <div className="info" key={cur.g.route} aria-live="polite">
+          <h2>{gameName(cur.g, lang)}</h2>
+          <p>{(cur.g[lang] || cur.g.ja).desc.replace(/\n/g, ' ')}</p>
+          <ul className="chips"><li>{ageText(cur.g, lang)}</li>{playHist[cur.g.route] ? <li className="is-hot">{c('before', lang)}</li> : isNewGame(cur.g) && <li className="is-hot">{c('isNew', lang)}</li>}</ul>
+        </div>}
         {live && !touched && tab === 'today' && <p className="hint" aria-hidden="true">{c('island', lang)}</p>}
         <div className="tabs" role="tablist" aria-label={c('shelf', lang)}>
-          {tabKeys.map((k) => { const l = LAND_LIST.find((x) => x.key === k); const label = l ? l.label[lang] || l.label.ja : c('today', lang); return (
+          {tabKeys.map((k) => { const l = LAND_LIST.find((x) => x.key === k); const label = l ? l.label[lang] || l.label.ja : c(k, lang); return (
             <button key={k} type="button" role="tab" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} className="tab" style={{ '--c1': l?.c1 || '#ffb52e', '--c2': l?.c2 || '#ff7a3d' }} onClick={() => choose(k)}>
-              <span><Ic n={k} s={40} /></span><small>{label}</small>
+              <span>{k === 'mine' ? <i className="tab-heart"><Heart on size={34} /></i> : <Ic n={k} s={40} />}</span><small>{label}</small>
             </button>); })}
         </div>
         <div className="rail" ref={rail} key={tab + (ready ? 1 : 0)}>
           {list.map((x, i) => (
             <Tile key={x.g.route} game={x.g} lang={lang} focus={i === idx} stamp={x.stamp} badge={x.badge} played={!!playHist[x.g.route]} eager={i < 4} glow={glow === x.g.route} pressed={pressed === x.g.route} onPlay={play} onFocusTile={() => focusTile(i)} />
           ))}
+          {tab === 'mine' && !list.length && <p className="mine-empty"><Heart on size={40} />{c('mineNone', lang)}</p>}
         </div>
         {[-1, 1].map((d) => <button key={d} type="button" tabIndex={-1} aria-hidden="true" className={`rail-nav rail-nav--${d < 0 ? 'l' : 'r'}`} onClick={() => rail.current.scrollBy({ left: d * rail.current.clientWidth * 0.7, behavior: reduced() ? 'instant' : 'smooth' })}><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>)}
         <div className="go-row">
           {cur && <button type="button" className="go" onClick={(e) => play(cur.g, e.currentTarget)}>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7.5 4.6c0-1.3 1.4-2 2.5-1.4l11 6.9c1 .7 1 2.1 0 2.8l-11 6.9c-1.1.7-2.5-.1-2.5-1.4z" fill="currentColor" /></svg>
-            <span>{gameName(cur.g, lang)}</span>
+            <span>{worldOn ? c('play', lang) : gameName(cur.g, lang)}</span>
           </button>}
+          {cur && <button type="button" className="round-btn" aria-pressed={favs.includes(cur.g.route)} aria-label={`${c('fav', lang)} ${gameName(cur.g, lang)}`} onClick={() => heart(cur.g)}><Heart on={favs.includes(cur.g.route)} /></button>}
+          {cur && hasDoor(cur.g.route) && <button type="button" className="round-btn" aria-label={`${c('more', lang)} ${gameName(cur.g, lang)}`} onClick={() => more(cur.g)}><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="5.4" r="2.3" fill="currentColor" /><path d="M12 11v8.500" stroke="currentColor" strokeWidth="4.400" strokeLinecap="round" /></svg></button>}
           <button type="button" className="go-say" aria-label={c('read', lang)} onClick={() => { talk.current = true; sfx('tick'); if (cur) speak(gameName(cur.g, lang), lang); }}>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M16.2 8.5c1.9 2 1.9 5 0 7M18.9 5.8c3.3 3.5 3.3 8.9 0 12.4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
           </button>
         </div>
         <button type="button" className="to-all" aria-controls="games" onClick={onAll}><span>{c('all', lang)}</span><svg viewBox="0 0 24 12" width="22" height="11" aria-hidden="true"><path d="M3 2l9 8 9-8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+        <p className="keys" aria-hidden="true"><span><kbd>← →</kbd>{c('kPick', lang)}</span><span><kbd>Enter</kbd>{c('play', lang)}</span><span><kbd>F</kbd>{c('fav', lang)}</span><span><kbd>↑ ↓</kbd>{c('kShelf', lang)}</span></p>
       </div>
     </section>
   );
