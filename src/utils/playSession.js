@@ -16,20 +16,44 @@ export function usePlaySession(route, meta) {
   useEffect(() => {
     if (!meta) return undefined;
     let secs = 0;
-    let played = 0;
-    let started = !REWARD_AFTER_START.has(route);
-    const onStarted = (event) => { if (event.detail === route) started = true; };
-    window.addEventListener(GAME_STARTED_EVENT, onStarted);
+    const gated = REWARD_AFTER_START.has(route);
+    let started = false;
+    let visibleSince = null;
+    let elapsed = 0;
+    let rewarded = false;
+    const updateVisibility = () => {
+      const now = performance.now();
+      if (visibleSince !== null) elapsed += now - visibleSince;
+      visibleSince = started && !document.hidden ? now : null;
+    };
+    const onStarted = (event) => {
+      if (started || event.detail !== route) return;
+      started = true;
+      updateVisibility();
+    };
+    if (gated) {
+      window.addEventListener(GAME_STARTED_EVENT, onStarted);
+      document.addEventListener('visibilitychange', updateVisibility);
+    }
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       secs += 1;
       if (MARKS.includes(secs)) {
         trackEvent('play_time', { game_id: route, game_name: meta.name, game_category: meta.category, engagement_seconds: secs }, { dedupeKey: `play_time:${route}:${secs}`, dedupeMs: 5000 });
       }
-      if (started) played += 1;
-      if (played === 60 && rewardPlay(route)) window.dispatchEvent(new Event(REWARD_EVENT));
-      if (secs >= 180 && played >= 60) window.clearInterval(timer);
+      if (gated) updateVisibility();
+      if (!rewarded && (gated ? elapsed >= 60000 : secs === 60)) {
+        rewarded = true;
+        if (rewardPlay(route)) window.dispatchEvent(new Event(REWARD_EVENT));
+      }
+      if (secs >= 180 && rewarded) window.clearInterval(timer);
     }, 1000);
-    return () => { window.clearInterval(timer); window.removeEventListener(GAME_STARTED_EVENT, onStarted); };
+    return () => {
+      window.clearInterval(timer);
+      if (gated) {
+        window.removeEventListener(GAME_STARTED_EVENT, onStarted);
+        document.removeEventListener('visibilitychange', updateVisibility);
+      }
+    };
   }, [route, meta]);
 }

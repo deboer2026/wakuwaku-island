@@ -13,7 +13,15 @@ globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.lengt
 let tick = null;
 const bus = new EventTarget();
 const page = { visible: true };
-globalThis.document = { get hidden() { return !page.visible; } };
+let elapsed = 0;
+globalThis.performance = { now: () => elapsed };
+globalThis.document = new EventTarget();
+Object.defineProperty(document, 'hidden', { get: () => !page.visible });
+function visible(value) {
+  if (value === page.visible) return;
+  page.visible = value;
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 globalThis.window = Object.assign(bus, { setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; } });
 
 const routes = [...new Set([...read('src/data/games.js').matchAll(/route:\s*'(\/[^']+)'/g)].map((m) => m[1]))];
@@ -35,8 +43,8 @@ function visit(route, { startAt = null, seconds = 200, hide = [] } = {}) {
   T.marks = [];
   session.usePlaySession(route, { name: route, category: 'x' });
   if (!WAITING.includes(route) && !START_ONLY.includes(route)) T.recordGamePlay(route); // 開いた時に記録
-  for (let s = 0; s < seconds; s += 1) { if (s === startAt) record(); page.visible = !hide.includes(s); tick?.(); }
-  page.visible = true;
+  for (let s = 0; s < seconds; s += 1) { if (s === startAt) record(); visible(!hide.includes(s)); elapsed += 1000; tick?.(); }
+  visible(true);
   T.leave?.();
   const today = JSON.parse(store.get('ww_today_v1') || '{}');
   return today.d === T.todayKey() ? today.paid[route] ?? 0 : 0;
