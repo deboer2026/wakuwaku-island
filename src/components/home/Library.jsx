@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AGE_FILTERS, LAND_LIST, ageText, artFor, gameName, isNewGame, landOf } from '../../data/games';
 import { sfx } from '../../island/sfx';
 import { matchesGame, queryText } from '../../utils/gameSearch';
+import { pageUrl } from '../../utils/urls';
 
 const T = {
   heading:  { ja: 'ぜんぶの ゲーム', en: 'All games', zh: '所有游戏', ko: '모든 게임', es: 'Todos los juegos' },
@@ -69,7 +70,7 @@ export default function Library({ lang, games, playHist, ready, initial, onSelec
         {list.length === 0 ? <p className="lib-empty">{tt(lang, 'empty')}</p> : (
           <div className="lib-grid">
             {list.map((g) => { const land = landOf(g); return (
-              <a key={g.route} href={g.route} className="card" style={{ '--c1': land.c1, '--c2': land.c2 }} onClick={(e) => {
+              <a key={g.route} href={pageUrl(g.route)} className="card" style={{ '--c1': land.c1, '--c2': land.c2 }} onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                 e.preventDefault();
                 onPlay(g, e.currentTarget.querySelector('.tile-art'), { catKey: cat, subKey: sub, text: word.text, y: window.scrollY, cardTop: e.currentTarget.getBoundingClientRect().top });

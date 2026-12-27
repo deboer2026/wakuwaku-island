@@ -3,6 +3,7 @@
 import { trackGameSelect } from './analytics';
 import { artFor, gameName, landOf } from '../data/games';
 import { sfx, hush } from '../island/sfx';
+import { pageUrl } from './urls';
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,7 +42,7 @@ export async function launchGame(navigate, game, node, { lang = 'ja', context = 
   hush();
   try { trackGameSelect({ route: game.route, name: gameName(game, lang), category: game.category }, context); } catch { /* 計測は遊びを止めない */ }
   Object.assign(homeMemory, { tab, route: game.route, from: context });
-  const go = () => { before?.(); navigate(game.route); };
+  const go = () => { before?.(); navigate(pageUrl(game.route)); };
   if (reduced() || !node?.getBoundingClientRect || !document.body.animate) { go(); busy = false; return; }
 
   sfx('launch');

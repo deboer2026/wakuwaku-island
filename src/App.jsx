@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import GameSEO from './seo/GameSEO'
 import GAME_META from './seo/gameMeta'
 import TopPage from './pages/TopPage'
@@ -8,6 +8,7 @@ import { recordGamePlay } from './utils/playHistory'
 import { usePlaySession } from './utils/playSession'
 import { observeHomeBrowseNavigation } from './utils/homeBrowseReturn'
 import { handleGameAnalyticsMessage, isAnalyticsSuppressed, QA_MODE_CHANGE_EVENT, trackGameView, trackPageView } from './utils/analytics'
+import { routeOf } from './utils/urls'
 
 const Shabondama = lazy(() => import('./games/Shabondama'))
 const KudamonoCatch = lazy(() => import('./games/KudamonoCatch'))
@@ -73,6 +74,7 @@ const AsaNoShitaku = lazy(() => import('./games/AsaNoShitaku'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const ParentsPage = lazy(() => import('./pages/ParentsPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 function RouteLoading() {
   return (
@@ -155,7 +157,9 @@ const PLAY_HISTORY_UNAVAILABLE_ROUTES = new Set(['/doubutsu-toride', '/putter-go
 
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
-  const location = useLocation();
+  // 検索や更新で「/machi/」に着いても、記録は「/machi」としてそろえる
+  const { key, pathname } = useLocation();
+  const location = useMemo(() => ({ key, pathname: routeOf(pathname) }), [key, pathname]);
   const navCount = useRef(0);
   const navigationType = useNavigationType();
   useEffect(() => { observeHomeBrowseNavigation(location, navigationType); }, [location, navigationType]);
@@ -288,6 +292,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
     </>
