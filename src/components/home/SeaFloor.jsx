@@ -29,7 +29,7 @@ export default function SeaFloor({ lang, onGo }) {
         </ul>
         <a className="rb" href="https://robobella.wakuwakuislands.com" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('robobella_portal_click', { source_context: 'footer', source_page: '/' })}>{p(T.rb, lang)}</a>
         <nav className="floor-links" aria-label={p(T.title, lang)}>
-          {[['parents', '/parents'], ['privacy', '/privacy'], ['terms', '/terms']].map(([k, to]) => <a key={k} href={to} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onGo(to); }}>{p(T[k], lang)}</a>)}
+          {[['parents', '/parents/'], ['privacy', '/privacy/'], ['terms', '/terms/']].map(([k, to]) => <a key={k} href={to} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onGo(to); }}>{p(T[k], lang)}</a>)}
         </nav>
         <p className="floor-meta">© 2026 Wakuwaku Island &nbsp; v{__APP_VERSION__}</p>
       </div>

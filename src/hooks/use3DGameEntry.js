@@ -14,7 +14,7 @@ export function use3DGameEntry(iframeRef, route, navigate) {
         recordRecentGame(route);
         recordGamePlay(route);
       } else if (event.data?.type === 'ww:3d-alternative') {
-        navigate('/nurie');
+        navigate('/nurie/');
       }
     };
     window.addEventListener('message', onMessage);
