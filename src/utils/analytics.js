@@ -53,7 +53,7 @@ function commonParams(params = {}) {
   const output = {
     site_scope: SITE_SCOPE,
     hostname: window.location.hostname,
-    page_path: window.location.pathname
+    page_path: window.location.pathname.replace(/(.)\/+$/, '$1')
   };
   Object.entries(params).forEach(([key, value]) => {
     if (!ALLOWED_KEYS.has(key)) return;

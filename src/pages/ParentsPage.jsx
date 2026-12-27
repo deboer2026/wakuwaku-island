@@ -47,7 +47,7 @@ export default function ParentsPage() {
           <p>{en
             ? 'We do not provide a feature to enter names or contact details, or provide account registration, chat, comments, or payment. Google Analytics may process cookie-like identifiers and usage metrics to improve the site. Ads personalization, Google Signals, remarketing, Google Ads links, and detailed location/device-data collection are disabled. Please see the Privacy Policy for details.'
             : '氏名・連絡先を入力する機能、会員登録、チャット、コメント、決済機能は提供していません。サイト改善のため、Google AnalyticsがCookie等の識別子や利用指標を扱う場合があります。広告パーソナライズ、Google Signals、リマーケティング、Google Ads等の広告連携、詳細な地域・端末データ収集は無効です。詳しくはプライバシーポリシーをご確認ください。'}</p>
-          <button className="legal-link-btn" onClick={() => navigate('/privacy')}>{en ? 'Read the Privacy Policy' : 'プライバシーポリシーを見る'}</button>
+          <button className="legal-link-btn" onClick={() => navigate('/privacy/')}>{en ? 'Read the Privacy Policy' : 'プライバシーポリシーを見る'}</button>
         </div>
 
         <div className="legal-section">

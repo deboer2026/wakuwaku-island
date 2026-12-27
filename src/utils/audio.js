@@ -284,7 +284,7 @@ function _runBgmCrossfade() {
   const startTime = performance.now();
   const durationMs = TOP_BGM_CROSSFADE * 1000;
   function step(now) {
-    const t = Math.min(1, (now - startTime) / durationMs);
+    const t = Math.max(0, Math.min(1, (now - startTime) / durationMs)); // 最初のコマは開始より少し前の時刻になることがある
     from.volume = TOP_BGM_VOLUME * (1 - t);
     to.volume   = TOP_BGM_VOLUME * t;
     if (t < 1) {

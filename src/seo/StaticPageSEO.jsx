@@ -1,9 +1,10 @@
 import { Helmet } from 'react-helmet-async';
+import { pageUrl } from '../utils/urls';
 
 const BASE = 'https://wakuwakuislands.com';
 
 export default function StaticPageSEO({ route, title, description }) {
-  const url = `${BASE}${route}`;
+  const url = `${BASE}${pageUrl(route)}`;
   return (
     <Helmet>
       <title>{title}</title>

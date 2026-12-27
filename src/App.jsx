@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import GameSEO from './seo/GameSEO'
 import GAME_META from './seo/gameMeta'
 import TopPage from './pages/TopPage'
@@ -8,6 +8,9 @@ import { recordGamePlay } from './utils/playHistory'
 import { usePlaySession } from './utils/playSession'
 import { observeHomeBrowseNavigation } from './utils/homeBrowseReturn'
 import { handleGameAnalyticsMessage, isAnalyticsSuppressed, QA_MODE_CHANGE_EVENT, trackGameView, trackPageView } from './utils/analytics'
+import { routeOf } from './utils/urls'
+import { hasDoor } from './data/hasDoor'
+import { GameDoor } from './pages/lazyDoor'
 
 const Shabondama = lazy(() => import('./games/Shabondama'))
 const KudamonoCatch = lazy(() => import('./games/KudamonoCatch'))
@@ -73,6 +76,7 @@ const AsaNoShitaku = lazy(() => import('./games/AsaNoShitaku'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const ParentsPage = lazy(() => import('./pages/ParentsPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 function RouteLoading() {
   return (
@@ -86,9 +90,13 @@ function RouteLoading() {
   )
 }
 
+// とびらのあるゲームは、ホームなどで「あそぶ」を押して来た時だけ、すぐに始める
+const atDoor = (route, state) => hasDoor(route) && !state?.play;
+
 function GameWithSEO({ route, children }) {
   const meta = GAME_META[route];
-  usePlaySession(route, meta);
+  const door = atDoor(route, useLocation().state);
+  usePlaySession(route, door ? null : meta);
   useEffect(() => {
     const game = { route, name: meta?.name || '', category: meta?.category || '' };
     const onMessage = (event) => handleGameAnalyticsMessage(event, {
@@ -103,7 +111,7 @@ function GameWithSEO({ route, children }) {
   return (
     <>
       <GameSEO route={route} {...meta} />
-      {children}
+      {door ? <GameDoor route={route} /> : children}
     </>
   );
 }
@@ -153,7 +161,10 @@ const START_CONFIRMED_ROUTES = new Set(['/animal-block', '/doubutsu-puzzle', '/p
 
 // ルート変更を監視して localStorage に記録するコンポーネント
 function RouteTracker() {
-  const location = useLocation();
+  // 検索や更新で「/machi/」に着いても、記録は「/machi」としてそろえる
+  const { key, pathname, state } = useLocation();
+  const door = atDoor(routeOf(pathname), state);
+  const location = useMemo(() => ({ key, pathname: routeOf(pathname) }), [key, pathname]);
   const navCount = useRef(0);
   const navigationType = useNavigationType();
   useEffect(() => { observeHomeBrowseNavigation(location, navigationType); }, [location, navigationType]);
@@ -171,6 +182,9 @@ function RouteTracker() {
     if (navCount.current >= 2) {
       try { sessionStorage.setItem('ww_nav_internal', '1'); } catch { /* private-mode storage can be unavailable */ }
     }
+  }, [location.pathname, door]);
+  useEffect(() => {
+    if (door) return; // とびらを見ているだけの間は、遊んだことにしない
     if (GAME_ROUTES.has(location.pathname)) {
       // These routes report a successful playable start from their own iframe.
       if (!START_CONFIRMED_ROUTES.has(location.pathname)) {
@@ -180,7 +194,7 @@ function RouteTracker() {
       const meta = GAME_META[location.pathname];
       trackGameView({ route: location.pathname, name: meta?.name || '', category: meta?.category || '' });
     }
-  }, [location.pathname]);
+  }, [location.pathname, door]);
   return null;
 }
 
@@ -286,6 +300,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms"   element={<TermsPage />} />
         <Route path="/parents" element={<ParentsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
     </>
