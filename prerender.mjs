@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 const { render } = await import('./dist-server/entry-server.js')
 const GAME_META = (await import('./src/seo/gameMeta.js')).default
+const LASTMOD = JSON.parse(fs.readFileSync('src/data/lastmod.json', 'utf-8'))
+const { pageUrl } = await import('./src/utils/urls.js')
 const TOP_GAME_COUNT = Object.keys(GAME_META).length
 
 // トップ + 案内・ポリシー + 全ゲーム正規ルート（エイリアスは canonical に集約するため除外）
@@ -70,4 +72,28 @@ for (const url of routes) {
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, 'index.html'), page)
   console.log('prerendered', url)
+}
+
+// 見つからない住所の画面。公開先（Cloudflare Pages）は、404.html があると 404 といっしょにこれを返す
+{
+  const { html } = await render('/404.html')
+  const { hoisted, body } = hoistHeadTags(html)
+  const page = stripTopHead(template)
+    .replace(/\s*<meta name="robots"[^>]*>/, '')
+    .replace('</head>', `  ${hoisted}\n  </head>`)
+    .replace(ROOT, `<div id="root">${body}</div>`)
+  if (!page.includes('content="noindex"')) throw new Error('404.html に noindex がありません')
+  fs.writeFileSync('dist/404.html', page)
+  console.log('prerendered 404.html')
+}
+
+// sitemap.xml と llms.txt の本数は、ゲームの一覧から作る
+{
+  const missing = routes.filter((r) => !LASTMOD[r])
+  if (missing.length) console.warn('更新日がないページ（npm run lastmod を実行してください）:', missing.join(' '))
+  const rows = routes.map((r) => `  <url>\n    <loc>https://wakuwakuislands.com${pageUrl(r)}</loc>${LASTMOD[r] ? `\n    <lastmod>${LASTMOD[r]}</lastmod>` : ''}\n  </url>`)
+  fs.writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join('\n')}\n</urlset>\n`)
+  const llms = fs.readFileSync('dist/llms.txt', 'utf-8').replace(/\d+種類(以上)?のミニゲーム/, `${TOP_GAME_COUNT}種類のミニゲーム`)
+  fs.writeFileSync('dist/llms.txt', llms)
+  console.log(`sitemap.xml: ${rows.length} ページ`)
 }

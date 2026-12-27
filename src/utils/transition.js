@@ -3,13 +3,15 @@
 import { trackGameSelect } from './analytics';
 import { artFor, gameName, landOf } from '../data/games';
 import { sfx, hush } from '../island/sfx';
+import { pageUrl } from './urls';
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = false;
 
 /* 島に帰った時、どの棚のどのゲームから始めたかを思い出す */
-export const homeMemory = { tab: null, route: null, from: null };
+// look: 「くわしく」でとびらを見に行ったゲーム。戻った時に、同じ棚の同じ絵から続ける
+export const homeMemory = { tab: null, route: null, from: null, look: null };
 
 const el = (cls, parent, tag = 'div') => { const n = document.createElement(tag); n.className = cls; parent?.appendChild(n); return n; };
 const anim = (n, frames, o) => { try { return n.animate(frames, { fill: 'both', ...o }).finished.catch(() => {}); } catch { Object.assign(n.style, frames[frames.length - 1]); return wait(o.duration || 0); } };
@@ -40,8 +42,8 @@ export async function launchGame(navigate, game, node, { lang = 'ja', context = 
   busy = true;
   hush();
   try { trackGameSelect({ route: game.route, name: gameName(game, lang), category: game.category }, context); } catch { /* 計測は遊びを止めない */ }
-  Object.assign(homeMemory, { tab, route: game.route, from: context });
-  const go = () => { before?.(); navigate(game.route); };
+  Object.assign(homeMemory, { tab, route: game.route, from: context, look: null });
+  const go = () => { before?.(); navigate(pageUrl(game.route), { state: { play: true } }); };
   if (reduced() || !node?.getBoundingClientRect || !document.body.animate) { go(); busy = false; return; }
 
   sfx('launch');
