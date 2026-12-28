@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useIframeBridge } from '../hooks/useIframeBridge';
 import { useGameNav } from '../hooks/useGameNav';
+import { use3DGameEntry } from '../hooks/use3DGameEntry';
 import { getLang } from '../utils/i18n';
 import GameContent from '../seo/GameContent';
 import HomeChip from '../components/HomeChip';
@@ -14,6 +15,7 @@ export default function PutterGolf() {
   });
   useGameNav(navigate);
   useIframeBridge(iframeRef);
+  use3DGameEntry(iframeRef, '/putter-golf', navigate);
 
   return (
     <div className="game-page">
