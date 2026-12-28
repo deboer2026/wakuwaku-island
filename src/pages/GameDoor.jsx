@@ -11,6 +11,7 @@ import { trackEvent } from '../utils/analytics';
 import { launchGame } from '../utils/transition';
 import { pageUrl } from '../utils/urls';
 import Heart from '../components/home/Heart';
+import GameTitle from '../components/home/GameTitle';
 import './GameDoor.css';
 
 const T = {
@@ -53,7 +54,7 @@ export default function GameDoor({ route }) {
           <a href="/" aria-label="わくわくアイランド" onClick={(e) => { if (plain(e)) { e.preventDefault(); navigate('/'); } }}><img src="/home/ui/logo.webp" width="960" height="175" alt="わくわくアイランド" /></a>
         </header>
         <div className="door-in">
-          <h1>{gameName(game, lang)}</h1>
+          <GameTitle as="h1" name={gameName(game, lang)} />
           <p className="door-desc">{(game[lang] || game.ja).desc.replace(/\n/g, ' ')}</p>
           <ul className="chips"><li>{ageText(game, lang)}</li><li>{lang === 'ja' ? 'むりょう' : 'Free'}</li></ul>
           <div className="door-acts">
