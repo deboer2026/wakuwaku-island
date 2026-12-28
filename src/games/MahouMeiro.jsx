@@ -17,8 +17,8 @@ export default function MahouMeiro() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/meiro_v8.html"
-          title="まほうのめいろ"
+          src="/games/meiro_v10.html"
+          title="まほうのめいろ 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-popups"
