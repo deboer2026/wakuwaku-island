@@ -5,7 +5,7 @@ export const WORLDS = {
   bowling: 1, donguri: 1, 'doubutsu-puzzle': 1, 'doubutsu-toride': 1, dressup: 1, freethrow: 1, 'fuwafuwa-koubou': 1,
   'grandma-town': 1, 'hamigaki-monster': 1, 'homerun-kyousou': 1, houki: 1, ichigo: 1, iro: 1, 'jewelry-master': 1,
   kakurenbo: 1, kart: 1, katachi: 1, 'katakana-asobi': 1, 'kazu-asobi': 1, kokki: 1, 'korokoro-pinball': 1,
-  'kotsu-safety': 1, 'kouen-asobo': 1, 'kudamono-catch': 1, machi: 1, 'mahou-meiro': 1, 'mahou-nakama': 1, moji: 1,
+  'kotsu-safety': 1, 'kouen-asobo': 1, 'kudamono-catch': 1, machi: 1, 'mahou-meiro': 2, 'mahou-nakama': 1, moji: 1,
   mori: 1, mura: 1, 'nakayoshi-zoo': 1, 'neko-chou': 1, 'neon-drive': 1, 'nijiiro-oukoku': 1, nurie: 1, ofuro: 1,
   'okashi-crossing': 1, 'otakara-horihori': 1, 'parking-game': 1, 'pitatto-poppo': 1, 'pokopoko-island': 1,
   'putter-golf': 1, reji: 1, 'rescue-tai': 1, runner: 1, shabondama: 1, shooting: 1, sniper: 1, sora: 1,
