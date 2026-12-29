@@ -1,3 +1,4 @@
+/* global __WW_HOME_SOCIAL__, __WW_HOME_FAQ__ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet-async';
@@ -214,6 +215,8 @@ export default function TopPage() {
           <title>わくわくアイランド｜こども向け無料ブラウザゲーム</title>
           <meta name="description" content="幼児・小学生向けの無料ブラウザゲームがたくさん。かず・もじ・パズル・アクション・レースなどを、登録不要・インストール不要でスマホ・タブレット・PCからすぐ遊べます。" />
           <link rel="canonical" href="https://wakuwakuislands.com/" />
+          {__WW_HOME_SOCIAL__.map((attrs) => <meta key={attrs.property || attrs.name} {...attrs} />)}
+          <script type="application/ld+json">{JSON.stringify(__WW_HOME_FAQ__)}</script>
         </Helmet>
         <main>
           <HomeStage
