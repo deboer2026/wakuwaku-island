@@ -17,8 +17,8 @@ export default function NeonDrive() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/neon_drive_v2.html"
-          title="きらきらドライブ"
+          src="/games/neon_drive_v3.html"
+          title="きらきらドライブ 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-popups"
