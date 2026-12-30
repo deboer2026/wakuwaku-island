@@ -17,8 +17,8 @@ export default function BikeGame() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/wakuwaku_bike_v5.html"
-          title="わくわくバイク"
+          src="/games/wakuwaku_bike_v6.html"
+          title="わくわくバイク GP 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-popups"
