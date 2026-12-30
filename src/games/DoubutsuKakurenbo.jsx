@@ -17,7 +17,7 @@ export default function DoubutsuKakurenbo() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/kakurenbo_v3.html"
+          src="/games/kakurenbo_v4.html"
           title="どうぶつかくれんぼ 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
