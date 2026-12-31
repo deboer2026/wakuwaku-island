@@ -2,7 +2,7 @@
    絵を差しかえたら数字を上げる。ここに無いゲームは、一覧の絵を大きく見せる */
 export const WORLDS = {
   'animal-block': 1, 'animal-soccer': 1, 'asa-no-shitaku': 1, 'astral-fang': 1, 'ball-pool': 1, bike: 2, block: 1,
-  bowling: 1, donguri: 1, 'doubutsu-puzzle': 1, 'doubutsu-toride': 1, dressup: 1, freethrow: 1, 'fuwafuwa-koubou': 1,
+  bowling: 1, donguri: 1, 'doubutsu-puzzle': 1, 'doubutsu-toride': 1, dressup: 1, freethrow: 1, 'fuwafuwa-koubou': 2,
   'grandma-town': 1, 'hamigaki-monster': 1, 'homerun-kyousou': 1, houki: 1, ichigo: 1, iro: 1, 'jewelry-master': 1,
   kakurenbo: 2, kart: 2, katachi: 1, 'katakana-asobi': 1, 'kazu-asobi': 1, kokki: 1, 'korokoro-pinball': 1,
   'kotsu-safety': 1, 'kouen-asobo': 1, 'kudamono-catch': 1, machi: 1, 'mahou-meiro': 2, 'mahou-nakama': 1, moji: 1,
