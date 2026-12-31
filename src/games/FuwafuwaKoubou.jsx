@@ -15,7 +15,7 @@ export default function FuwafuwaKoubou() {
     <div className="game-page">
       <div className="game-frame">
         <HomeChip />
-        <iframe ref={iframeRef} src="/games/fuwafuwa_koubou_v1.html" title="ふわふわこうぼう" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        <iframe ref={iframeRef} src="/games/fuwafuwa_koubou_v2.html" title="ふわふわこうぼう" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
       </div>
       <GameContent route="/fuwafuwa-koubou" />
     </div>
