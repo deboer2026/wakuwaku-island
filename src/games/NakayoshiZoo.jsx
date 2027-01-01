@@ -15,7 +15,7 @@ export default function NakayoshiZoo() {
     <div className="game-page">
       <div className="game-frame">
         <HomeChip />
-        <iframe ref={iframeRef} src="/games/nakayoshi_zoo_v1.html" title="なかよし どうぶつえん" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        <iframe ref={iframeRef} src="/games/nakayoshi_zoo_v2.html" title="なかよし どうぶつえん" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
       </div>
       <GameContent route="/nakayoshi-zoo" />
     </div>
