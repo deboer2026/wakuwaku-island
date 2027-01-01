@@ -15,7 +15,7 @@ export default function KouenAsobo() {
     <div className="game-page">
       <div className="game-frame">
         <HomeChip />
-        <iframe ref={iframeRef} src="/games/kouen_asobo_v1.html" title="こうえんで あそぼう！" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        <iframe ref={iframeRef} src="/games/kouen_asobo_v2.html" title="こうえんで あそぼう！" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
       </div>
       <GameContent route="/kouen-asobo" />
     </div>
