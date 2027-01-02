@@ -15,7 +15,7 @@ export default function GrandmaTown() {
     <div className="game-page">
       <div className="game-frame">
         <HomeChip />
-        <iframe ref={iframeRef} src="/games/grandma_town_v1.html" title="おばあちゃんの まちさんぽ" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
+        <iframe ref={iframeRef} src="/games/grandma_town_v2.html" title="おばあちゃんの まちさんぽ" allow="autoplay; fullscreen" allowFullScreen sandbox="allow-scripts allow-same-origin" />
       </div>
       <GameContent route="/grandma-town" />
     </div>
