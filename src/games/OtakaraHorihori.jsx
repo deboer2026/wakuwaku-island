@@ -28,7 +28,7 @@ export default function OtakaraHorihori() {
         <HomeChip />
         <iframe
           ref={iframeRef}
-          src="/games/otakara_horihori_v2.html"
+          src="/games/otakara_horihori_v3.html"
           title="おたからほりほり 3D"
           allow="autoplay; fullscreen"
           allowFullScreen
